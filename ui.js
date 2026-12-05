@@ -95,7 +95,7 @@
         bedBreakBannerEl.classList.remove("show");
         bedBreakBannerEl.setAttribute("aria-hidden", "true");
         bedBreakBannerTimeout = null;
-      }, 1700);
+      }, 1300);
     }
 
     function selectSlot(idx) {
