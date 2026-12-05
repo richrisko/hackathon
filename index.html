@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quizvy — BedWars 1v1</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div id="hud-stats">Odehrané hry: 0 | Stav: Lobby</div>
+    <button class="fullscreen-btn" id="fullscreen-toggle" type="button" aria-label="Zapnout celou obrazovku" title="Zapnout celou obrazovku">
+      <span aria-hidden="true">⛶</span><span class="fullscreen-label">Celá obrazovka</span>
+    </button>
+  </div>
+
+  <div class="orientation-gate" role="alert" aria-live="assertive">
+    <div class="orientation-gate-card">
+      <div class="orientation-illustration" aria-hidden="true">
+        <span class="orientation-phone"></span>
+        <span class="orientation-arrow">↻</span>
+      </div>
+      <h1>Otoč telefon na šířku</h1>
+      <p>Hru můžeš spustit a hrát pouze ve vodorovné poloze.</p>
+    </div>
+  </div>
+
+  <button class="play-button" id="play-button" type="button" aria-label="Hrát BedWars 1v1">
+    <span>HRÁT</span>
+    <small>BEDWARS 1v1</small>
+  </button>
+
+  <aside class="mission-hud" id="mission-hud" aria-live="polite"></aside>
+
+  <canvas id="screen" width="1920" height="1080"></canvas>
+
+  <div class="hotbar" id="hotbar"></div>
+  <div class="touch-controls" id="touch-controls" aria-label="Dotykové ovládání">
+    <div class="touch-movement">
+      <button class="touch-btn" type="button" data-direction="left" aria-label="Doleva">◀</button>
+      <button class="touch-btn" type="button" data-direction="right" aria-label="Doprava">▶</button>
+    </div>
+    <div class="touch-actions">
+      <button class="touch-btn" type="button" data-action="jump" aria-label="Skok">Skok</button>
+      <button class="touch-btn touch-action-btn" type="button" data-action="primary" aria-label="Útok nebo použití předmětu">Akce</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="tutorial-modal">
+    <section class="tutorial-box" aria-labelledby="tutorial-title">
+      <h2 class="tutorial-title" id="tutorial-title">Rychlý návod · BedWars 1v1</h2>
+      <div class="tutorial-step">
+        <strong>1. Pohyb</strong>
+        <span>Klávesnice: A/D a W nebo mezerník. Mobil: šipky a tlačítko Skok.</span>
+      </div>
+      <div class="tutorial-step">
+        <strong>2. Bojuj</strong>
+        <span>Vyber meč [1] a přibliž se. Klikni nebo stiskni F/Akce. Vlnu [2] použij na most, nůžky [3] ničí vlnu a postel.</span>
+      </div>
+      <div class="tutorial-step">
+        <strong>3. Vyhraj</strong>
+        <span>Znič červenou postel, pak poraz soupeře. Chraň modrou postel – dokud stojí, můžeš se vrátit. Sleduj stav postelí a HP nad hráči.</span>
+      </div>
+      <div class="tutorial-actions">
+        <button class="choice-btn" id="tutorial-back" type="button">Zpět</button>
+        <button class="play-confirm" id="tutorial-start" type="button" disabled>POČKEJ 3 S...</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="chat-panel">
+    <div class="chat-log" id="chat-log"></div>
+    <div class="choices" id="choices"></div>
+    <div id="redirect-area"></div>
+  </div>
+
+  <div class="bed-break-banner" id="bed-break-banner" data-team="red" role="alert" aria-live="assertive" aria-hidden="true">
+    <div class="bed-break-card">
+      <span class="bed-break-kicker">BEDWARS · ZLOMOVÝ OKAMŽIK</span>
+      <strong>POSTEL ZNIČENA</strong>
+      <span id="bed-break-subtitle"></span>
+    </div>
+  </div>
+
+  <script src="compass.js"></script>
+  <script src="sword.js"></script>
+  <script src="bed.js"></script>
+  <script src="wool.js"></script>
+  <script src="shears.js"></script>
+  <script src="grassBlock.js"></script>
+  <script src="dirtBlock.js"></script>
+  <script src="stoneBlock.js"></script>
+  <script src="chest.js"></script>
+  <script src="images.js"></script>
+  <script src="constants.js"></script>
+  <script src="ui.js"></script>
+  <script src="world.js"></script>
+  <script src="entities.js"></script>
+  <script src="render.js"></script>
+</body>
+</html>
