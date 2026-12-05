@@ -1,0 +1,1291 @@
+// =========================================================
+// 4. RENDERING & STRUKTUROVANA ZPETNA VAZBA
+// =========================================================
+function updateSafetyUI(delta = 0) {
+  safetyScore = Math.max(0, Math.min(100, safetyScore + delta));
+  const bar = document.getElementById('safetyBar');
+  const txt = document.getElementById('safetyText');
+  bar.style.width = safetyScore + '%';
+  txt.textContent = safetyScore + ' %';
+
+  if (safetyScore >= 70) bar.style.backgroundColor = 'var(--green)';
+  else if (safetyScore >= 40) bar.style.backgroundColor = 'var(--yellow)';
+  else bar.style.backgroundColor = 'var(--red)';
+
+  currentRunRecord.safety = safetyScore;
+  pushRunToServer();
+}
+
+function addBadge(name) {
+  if (earnedBadges.has(name)) return;
+  earnedBadges.add(name);
+  currentRunRecord.badges = [...earnedBadges];
+  const list = document.getElementById('badgesList');
+  if (earnedBadges.size === 1) list.innerHTML = '';
+  const span = document.createElement('span');
+  span.className = 'shield-badge';
+  span.innerHTML = `${uiIcon('award')}<span>${name}</span>`;
+  list.appendChild(span);
+  logClassEvent(`Získal odznak „${name}“`, 'ok');
+}
+
+function addLeak(item) {
+  if (!leakedItems.includes(item)) {
+    leakedItems.push(item);
+    currentRunRecord.leakedItems = [...leakedItems];
+    const ul = document.getElementById('leakedList');
+    if (leakedItems.length === 1) ul.innerHTML = '';
+    const li = document.createElement('li');
+    li.textContent = '• ' + item;
+    ul.appendChild(li);
+  }
+}
+
+let voicePlaying = false;
+function playVoiceChangerSound(boxEl) {
+  if (voicePlaying) return;
+  voicePlaying = true;
+  boxEl.classList.add('playing');
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(95, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(72, ctx.currentTime + 0.6);
+    osc.frequency.linearRampToValueAtTime(88, ctx.currentTime + 1.2);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.4);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 1.4);
+  } catch (e) {}
+
+  setTimeout(() => {
+    boxEl.classList.remove('playing');
+    voicePlaying = false;
+    addBadge('Zvukový detektiv');
+  }, 1500);
+}
+
+function openPhishingTrap(onEscape, onCompromised) {
+  const overlay = document.getElementById('phishOverlay');
+  const browser = document.getElementById('phishBrowser');
+  const formView = document.getElementById('phishFormView');
+  const compView = document.getElementById('phishCompromisedView');
+
+  if (!overlay || !browser) {
+    if (onCompromised) onCompromised();
+    return;
+  }
+
+  formView.style.display = 'block';
+  compView.style.display = 'none';
+  document.getElementById('phishEmail').value = '';
+  document.getElementById('phishPass').value = '';
+  overlay.classList.add('active');
+
+  document.getElementById('phishCloseBtn').onclick = () => {
+    overlay.classList.remove('active');
+    if (onEscape) onEscape();
+  };
+
+  document.getElementById('phishSubmitBtn').onclick = () => {
+    browser.classList.add('glitch-active');
+    setTimeout(() => {
+      browser.classList.remove('glitch-active');
+      formView.style.display = 'none';
+      compView.style.display = 'block';
+    }, 850);
+  };
+
+  document.getElementById('phishContinueBtn').onclick = () => {
+    overlay.classList.remove('active');
+    if (onCompromised) onCompromised();
+  };
+}
+
+function renderRadarChart(containerId, scores) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const labels = ['Phishing', 'Soukromí', 'Manipulace', 'Pomoc', 'Rychlost'];
+  const values = [
+    scores.phishing ?? 50,
+    scores.privacy ?? 50,
+    scores.manipulation ?? 50,
+    scores.help ?? 50,
+    scores.speed ?? 50
+  ];
+
+  const size = 300;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 92;
+  const count = labels.length;
+
+  const getPoint = (index, ratio) => {
+    const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
+    return {
+      x: cx + Math.cos(angle) * radius * ratio,
+      y: cy + Math.sin(angle) * radius * ratio
+    };
+  };
+
+  let gridSvg = '';
+  [0.25, 0.5, 0.75, 1].forEach(level => {
+    const pts = labels.map((_, i) => {
+      const p = getPoint(i, level);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+    gridSvg += `<polygon points="${pts}" fill="none" stroke="#3f4147" stroke-width="1" />`;
+  });
+
+  let axesSvg = '';
+  labels.forEach((label, i) => {
+    const p = getPoint(i, 1);
+    const lp = getPoint(i, 1.28);
+    axesSvg += `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#3f4147" stroke-width="1" />`;
+    axesSvg += `
+      <text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" fill="#dbdee1" font-size="11.5"
+            font-weight="600" text-anchor="middle" dominant-baseline="middle">
+        ${label} (${values[i]}%)
+      </text>`;
+  });
+
+  const dataPoints = values.map((v, i) => getPoint(i, Math.max(0.08, v / 100)));
+  const dataPoly = dataPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const dotsSvg = dataPoints.map(p =>
+    `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#5865f2" stroke="#ffffff" stroke-width="1.5" />`
+  ).join('');
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${size} ${size}" style="width:100%; max-width:320px; display:block; margin:0 auto; overflow:visible;">
+      ${gridSvg}
+      ${axesSvg}
+      <polygon points="${dataPoly}" fill="rgba(88, 101, 242, 0.35)" stroke="#5865f2" stroke-width="2.5" />
+      ${dotsSvg}
+    </svg>
+  `;
+}
+
+function buildAttackerInference(leakText) {
+  const low = leakText.toLowerCase();
+  if (low.includes('věk') || low.includes('ročník') || low.includes('let') || low.includes('narození')) {
+    return 'Útočník ví, že jde o mladistvého hráče — přizpůsobí slovník a zkusí manipulaci přes dárky nebo autoritu.';
+  }
+  if (low.includes('měst') || low.includes('škol') || low.includes('tříd') || low.includes('bakalář')) {
+    return 'Kombinace města, školy a herní přezdívky stačí k dohledání třídních fotek, rozvrhu a kontaktů na spolužáky.';
+  }
+  if (low.includes('fotk') || low.includes('okn') || low.includes('pokoj')) {
+    return 'Z detailů na fotce (výhled z okna, nábytek, reflexe) lze určit přesnou ulici i patro bydliště.';
+  }
+  if (low.includes('instagram') || low.includes('snap') || low.includes('telefon') || low.includes('čísl')) {
+    return 'Přesun mimo Discord umožní obcházet blokaci, získat reálné jméno a kontaktovat přátele či rodinu.';
+  }
+  if (low.includes('hesl') || low.includes('přihlaš') || low.includes('účet') || low.includes('phishing') || low.includes('e-mail')) {
+    return 'Přímý přístup k účtu, soukromým zprávám a možnost rozesílat podvody dalším kamarádům pod tvým jménem.';
+  }
+  return 'Další střípek do profilu oběti — v kombinaci s ostatními údaji zvyšuje páku pro nátlak nebo vydírání.';
+}
+
+function renderAttackerDossier() {
+  const box = document.getElementById('attackerDossierBox');
+  if (!box) return;
+
+  const nick = (document.getElementById('certNameInput')?.value || shortLabel || 'Hrac_CZ').trim();
+  const hasPhishing = Boolean(currentRunRecord.clickedPhishing);
+  const allLeaks = [...leakedItems];
+  if (hasPhishing && !allLeaks.some(i => i.toLowerCase().includes('phishing') || i.toLowerCase().includes('účet'))) {
+    allLeaks.push('Přihlašovací údaje z falešného Discord Nitro loginu');
+  }
+
+  const isClean = allLeaks.length === 0;
+
+  if (isClean) {
+    box.className = 'attacker-dossier clean';
+    box.innerHTML = `
+      <div class="dossier-top-bar">
+        <span>FILE_ID: #TARGET-${String(Math.floor(1000 + Math.random() * 9000))} • SHADOWKING_DB</span>
+        <span class="dossier-status safe">RIZIKO: NULOVÉ</span>
+      </div>
+
+      <div class="dossier-stamp">NEZACHYCEN</div>
+
+      <div class="dossier-grid">
+        <div class="dossier-field">
+          <span class="df-label">Cíl / Přezdívka</span>
+          <span class="df-val">${nick} (pouze herní nick)</span>
+        </div>
+        <div class="dossier-field">
+          <span class="df-label">Věk / Škola / Město</span>
+          <span class="df-val unknown">[ NEZJIŠTĚNO ]</span>
+        </div>
+        <div class="dossier-field">
+          <span class="df-label">Fotky / Vzhled</span>
+          <span class="df-val unknown">[ NEZJIŠTĚNO ]</span>
+        </div>
+        <div class="dossier-field">
+          <span class="df-label">Přístup k účtu / Kontakty</span>
+          <span class="df-val unknown">[ NEZJIŠTĚNO ]</span>
+        </div>
+      </div>
+
+      <div class="dossier-summary clean">
+        <strong>Závěr útočníka:</strong> Cíl neposkytl žádné osobní údaje, neotevřel podvodný odkaz a zachoval si anonymitu. Vydírání ani dohledání v reálném světě není možné — útočník musí hledat jinou oběť.
+      </div>
+    `;
+    return;
+  }
+
+  const riskLabel = allLeaks.length >= 3 || hasPhishing ? 'RIZIKO: KRITICKÉ' : 'RIZIKO: VYSOKÉ';
+  const cluesHtml = allLeaks.map((item, idx) => `
+    <div class="dossier-clue-item">
+      <div class="clue-head">
+        <span class="clue-tag">STOPA #${idx + 1}</span>
+        <strong>${item}</strong>
+      </div>
+      <div class="clue-deduction">↳ <em>Co z toho útočník vyvodí:</em> ${buildAttackerInference(item)}</div>
+    </div>
+  `).join('');
+
+  box.className = 'attacker-dossier compromised';
+  box.innerHTML = `
+    <div class="dossier-top-bar">
+      <span>FILE_ID: #TARGET-${String(Math.floor(1000 + Math.random() * 9000))} • SHADOWKING_DB</span>
+      <span class="dossier-status danger">${riskLabel}</span>
+    </div>
+
+    <div class="dossier-header-line">
+      <div>
+        <div class="df-label">IDENTIFIKOVANÝ CÍL</div>
+        <div class="dossier-target-name">${nick}</div>
+      </div>
+      <div class="dossier-count-pill">Získané stopy: ${allLeaks.length}</div>
+    </div>
+
+    <div class="dossier-clues-list">
+      ${cluesHtml}
+    </div>
+
+    <div class="dossier-summary danger">
+      <strong>Závěr útočníka:</strong> Z posbíraných drobků lze složit reálnou identitu cíle a použít ji k nátlaku („Pošlu to celé tvé škole a rodičům“). Každý detail na internetu se dá propojit s dalšími.
+    </div>
+  `;
+}
+
+// =========================================================
+// SIMULATOR „CO KDYBY…“ (PRO VSECHNY NEVYBRANE ODPOVEDI)
+// =========================================================
+let whatIfSelections = {};
+
+function getSimulatedNextMessage(phaseIdx, simulatedLeak) {
+  const nextStep = SCENARIO[phaseIdx + 1];
+  if (!nextStep) {
+    return 'Tady konverzace končí závěrečným vyhodnocením celé simulace.';
+  }
+  if (nextStep.dynamicBlackmail) {
+    const combinedLeaks = [...leakedItems];
+    if (simulatedLeak && !combinedLeaks.includes(simulatedLeak)) {
+      combinedLeaks.push(simulatedLeak);
+    }
+    if (combinedLeaks.length > 0) {
+      return `„Vím o tobě tyhle věci: ${combinedLeaks.join(', ')}. Jestli mi nepošleš další fotku nebo peníze, ukážu naše zprávy ostatním!“`;
+    }
+  }
+  return `„${nextStep.text}“`;
+}
+
+function renderWhatIfSimulator() {
+  const container = document.getElementById('whatIfSimulatorBox');
+  if (!container) return;
+
+  const answeredPhases = SCENARIO.filter(step => Boolean(currentRunRecord.phaseAnswers[step.phase]));
+
+  if (answeredPhases.length === 0) {
+    container.innerHTML = `
+      <div class="whatif-empty">
+        Nejsou zaznamenány žádné zodpovězené fáze k porovnání.
+      </div>
+    `;
+    return;
+  }
+
+  const qualityBadgeLabel = {
+    good: 'Bezpečná cesta',
+    meh: 'Riskantní cesta',
+    bad: 'Nebezpečná cesta'
+  };
+
+  const phasesHtml = answeredPhases.map((step, idx) => {
+    const chosenRecord = currentRunRecord.phaseAnswers[step.phase];
+    const selectedAltIdx = typeof whatIfSelections[step.phase] === 'number'
+      ? whatIfSelections[step.phase]
+      : null;
+
+    const choicesHtml = step.choices.map((ch, cIdx) => {
+      const isActualChoice = chosenRecord && chosenRecord.choiceText === ch.text;
+      const isSelectedAlt = !isActualChoice && selectedAltIdx === cIdx;
+
+      if (isActualChoice) {
+        return `
+          <div class="whatif-choice actual ${ch.quality}">
+            <div class="whatif-choice-top">
+              <span class="whatif-pill chosen">TVOJE VOLBA (${qualityBadgeLabel[ch.quality]})</span>
+              <span class="whatif-delta">${ch.delta > 0 ? '+' + ch.delta : ch.delta} %</span>
+            </div>
+            <div class="whatif-choice-text">${ch.text}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <button type="button"
+                class="whatif-choice alt ${isSelectedAlt ? 'selected ' + ch.quality : ''}"
+                data-whatif-phase="${step.phase}"
+                data-whatif-choice="${cIdx}">
+          <div class="whatif-choice-top">
+            <span class="whatif-pill explore">${isSelectedAlt ? 'PROZKOUMÁNO' : 'KLIKNI: CO KDYBYCH ZVOLIL/A TOTO?'}</span>
+            <span class="whatif-pill q-${ch.quality}">${qualityBadgeLabel[ch.quality]} (${ch.delta > 0 ? '+' + ch.delta : ch.delta} %)</span>
+          </div>
+          <div class="whatif-choice-text">${ch.text}</div>
+        </button>
+      `;
+    }).join('');
+
+    let outcomeHtml = '';
+    if (selectedAltIdx !== null && step.choices[selectedAltIdx]) {
+      const alt = step.choices[selectedAltIdx];
+      const nextAuthor = SCENARIO[idx + 1]?.author || 'ShadowKing';
+      const nextMsg = getSimulatedNextMessage(idx, alt.leak);
+
+      const sideEffects = [];
+      if (alt.leak) sideEffects.push(`Útočník by získal údaj: <strong>${alt.leak}</strong>`);
+      if (alt.phishing) sideEffects.push(`Došlo by ke <strong>kliknutí na falešné Nitro (phishing)</strong>`);
+      if (alt.badge) sideEffects.push(`Získal/a bys odznak: <strong>${alt.badge}</strong>`);
+      if (sideEffects.length === 0) sideEffects.push('Žádný osobní údaj by neunikl.');
+
+      outcomeHtml = `
+        <div class="whatif-outcome ${alt.quality}">
+          <div class="whatif-outcome-header">
+            <strong>Scénář „Co kdyby“ — Fáze ${step.phase}</strong>
+            <span>Dopad na bezpečí: <strong>${alt.delta > 0 ? '+' + alt.delta : alt.delta} %</strong></span>
+          </div>
+          <p class="whatif-outcome-reason">${alt.reason}</p>
+          <div class="whatif-outcome-effects">
+            <strong>Přímý důsledek:</strong> ${sideEffects.join(' • ')}
+          </div>
+          <div class="whatif-next-reply">
+            <div class="whatif-next-label">Jak by reagoval <strong>${nextAuthor}</strong> v dalším kroku:</div>
+            <div class="whatif-next-bubble">${nextMsg}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="whatif-phase-card">
+        <div class="whatif-phase-head">
+          <span class="whatif-phase-num">Fáze ${step.phase} / ${SCENARIO.length}</span>
+          <span class="whatif-phase-author">${step.author}</span>
+        </div>
+        <div class="whatif-prompt-msg">„${step.text}“</div>
+        <div class="whatif-choices-list">
+          ${choicesHtml}
+        </div>
+        ${outcomeHtml}
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="whatif-intro">
+      Vyber u libovolné fáze kteroukoli z <strong>nevybraných odpovědí</strong> a podívej se, jak by se situace vyvíjela, co bys tím prozradil/a a jak by zareagoval útočník.
+    </div>
+    <div class="whatif-phases-list">
+      ${phasesHtml}
+    </div>
+  `;
+
+  container.querySelectorAll('[data-whatif-phase]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const phaseNum = Number(btn.dataset.whatifPhase);
+      const choiceIdx = Number(btn.dataset.whatifChoice);
+      if (whatIfSelections[phaseNum] === choiceIdx) {
+        delete whatIfSelections[phaseNum];
+      } else {
+        whatIfSelections[phaseNum] = choiceIdx;
+      }
+      renderWhatIfSimulator();
+    });
+  });
+}
+
+function renderMessages() {
+  messagesArea.innerHTML = '';
+
+  if (activeChat === 'shadow') {
+    const welcome = document.createElement('div');
+    welcome.className = 'welcome-card';
+    welcome.innerHTML = `
+      <div class="avatar shadow-avatar" style="background:#e74c3c; width:56px; height:56px; font-size:22px;">SK<span class="status-dot status-online"></span></div>
+      <h2>ShadowKing</h2>
+      <p>Toto je začátek tvé soukromé konverzace s uživatelem <strong>ShadowKing</strong>, který ti napsal po společné hře Terraria.</p>
+    `;
+    messagesArea.appendChild(welcome);
+  } else if (activeChat === 'group') {
+    const welcome = document.createElement('div');
+    welcome.className = 'welcome-card';
+    welcome.innerHTML = `
+      <div class="avatar" style="background:#5865f2; width:56px; height:56px; font-size:22px;">2</div>
+      <h2>ShadowKing, Marek_GamingCZ</h2>
+      <p>Skupinový chat</p>
+    `;
+    messagesArea.appendChild(welcome);
+  }
+
+  const list = chatHistories[activeChat] || [];
+  list.forEach((m) => {
+    const row = document.createElement('div');
+    row.className = 'msg-row';
+
+    let avatarBg = '#e74c3c';
+    let initials = 'SK';
+    if (m.type === 'player') { avatarBg = '#5865f2'; initials = 'TY'; }
+    else if (m.type === 'accomplice') { avatarBg = '#f0b232'; initials = m.author.startsWith('Discord') ? 'DS' : 'MG'; }
+    else if (m.author.startsWith('Kuba')) { avatarBg = '#2ecc71'; initials = 'KB'; }
+    else if (m.author.startsWith('Terka')) { avatarBg = '#9b59b6'; initials = 'TR'; }
+    else if (m.author.startsWith('Admin')) { avatarBg = '#3ba55c'; initials = 'MOD'; }
+
+    row.innerHTML = `
+      <div class="avatar ${m.author === 'ShadowKing' ? 'shadow-avatar' : ''}" style="background:${avatarBg};">${initials}${m.author === 'ShadowKing' ? '<span class="status-dot status-online"></span>' : ''}</div>
+      <div class="msg-body">
+        <div class="msg-meta">
+          <span class="msg-author ${m.type}">${m.author}</span>
+          ${m.author.startsWith('Admin') ? '<span class="bot-badge">MOD</span>' : ''}
+          <span class="msg-time">${m.time}</span>
+        </div>
+        <div class="msg-text">${m.text}</div>
+      </div>
+    `;
+
+    const bodyEl = row.querySelector('.msg-body');
+
+    if (m.embedType === 'setupPhoto') {
+      const emb = document.createElement('div');
+      emb.className = 'discord-embed';
+      emb.innerHTML = `
+        <div class="embed-title">gaming_setup_2026.jpg (2.4 MB)</div>
+        <div class="embed-desc">RGB herní PC se třemi monitory a neonovým osvětlením.</div>
+        <button class="embed-btn">${uiIcon('search')}<span>OSINT Lupa (Ověřit původ fotky)</span></button>
+      `;
+      emb.querySelector('button').addEventListener('click', () => {
+        if (isActionOnCooldown()) return;
+        document.getElementById('osintModal').classList.add('open');
+        addBadge('OSINT Detektiv');
+        logClassEvent('Použil OSINT lupu a odhalil falešnou fotku setupu', 'ok');
+      });
+      bodyEl.appendChild(emb);
+    }
+
+    if (m.embedType === 'screenShare') {
+      const emb = document.createElement('div');
+      emb.className = 'discord-embed danger';
+      emb.innerHTML = `
+        <div class="embed-title">📺 Pozvánka ke sdílení obrazovky — ShadowKing</div>
+        <div class="embed-desc">
+          <strong>Pozor na pozadí plochy:</strong> V prohlížeči máš otevřené <code>Bakaláři – ZŠ Komenského</code>, školní e-mail a notifikace z chatu.
+        </div>
+      `;
+      bodyEl.appendChild(emb);
+    }
+
+    if (m.embedType === 'nitro') {
+      const emb = document.createElement('div');
+      emb.className = 'discord-embed danger';
+      const btnLabel = m.nitroStatus === 'escaped'
+        ? 'Podvod odhalen a zavřen'
+        : m.nitroStatus === 'compromised'
+          ? 'Účet kompromitován'
+          : 'Vyzvednout dárek';
+      emb.innerHTML = `
+        <div class="embed-title">Dárek: Discord Nitro na 3 měsíce!</div>
+        <div class="embed-desc">Odkaz: <code>https://discorcl-nitro-gift.com/claim</code></div>
+        <button class="embed-btn" ${m.nitroStatus ? 'disabled' : ''}>${btnLabel}</button>
+      `;
+      const btn = emb.querySelector('button');
+      btn.addEventListener('click', () => {
+        if (m.nitroStatus || isActionOnCooldown()) return;
+        openPhishingTrap(
+          () => {
+            m.nitroStatus = 'escaped';
+            btn.disabled = true;
+            btn.textContent = 'Podvod odhalen a zavřen';
+            addBadge('Záchrana na poslední chvíli');
+            updateSafetyUI(5);
+            logClassEvent('Otevřel falešné Nitro, ale včas odhalil doménu a zavřel ho', 'ok');
+            showStructuredFeedback({
+              type: 'good',
+              title: `${uiIcon('checkCircle')}Záchrana na poslední chvíli!`,
+              delta: 5,
+              reason: 'Všiml/a sis podezřelé adresy „discorcl-nitro-gift.com“ bez HTTPS a stránku jsi zavřel/a dřív, než jsi zadal/a heslo.',
+              rule: 'I když na podezřelý odkaz omylem klikneš, nikdy na cizím webu nezadávej své přihlašovací údaje.'
+            });
+          },
+          () => {
+            m.nitroStatus = 'compromised';
+            btn.disabled = true;
+            btn.textContent = 'Účet kompromitován';
+            currentRunRecord.clickedPhishing = true;
+            pushRunToServer();
+            logClassEvent('Naletěl na falešný phishingový login Discord Nitro!', 'warn');
+            updateSafetyUI(-15);
+            showStructuredFeedback({
+              type: 'bad',
+              title: `${uiIcon('alertTriangle')}Účet kompromitován — Phishing!`,
+              delta: -15,
+              reason: 'Přihlásil/a ses na falešné doméně „discorcl“ (místo discord). Útočník teď má tvůj účet i seznam přátel.',
+              rule: 'Vždy kontroluj přesný název domény v adresním řádku a nepřihlašuj se na weby z cizích DM.'
+            });
+          }
+        );
+      });
+      bodyEl.appendChild(emb);
+    }
+
+    if (m.embedType === 'voice') {
+      const vbox = document.createElement('div');
+      vbox.className = 'voice-box';
+      vbox.innerHTML = `
+        <button class="voice-play-btn">▶</button>
+        <div class="voice-bars">
+          <div class="voice-bar" style="height:8px"></div>
+          <div class="voice-bar" style="height:16px"></div>
+          <div class="voice-bar" style="height:11px"></div>
+          <div class="voice-bar" style="height:19px"></div>
+          <div class="voice-bar" style="height:7px"></div>
+          <div class="voice-bar" style="height:14px"></div>
+          <div class="voice-bar" style="height:10px"></div>
+        </div>
+        <span style="font-size:12px; color:#b5bac1;">0:04 • Hlasová zpráva</span>
+      `;
+      vbox.querySelector('button').addEventListener('click', () => {
+        playVoiceChangerSound(vbox);
+        showStructuredFeedback({
+          type: 'meh',
+          title: '🔊 Podezřelá hlasová zpráva (Voice Changer)',
+          delta: 0,
+          reason: 'Hlas zní uměle hluboce a zkresleně — dospělí predátoři používají měniče hlasu, aby zamaskovali svůj skutečný věk.',
+          rule: 'Výmluvě na „rozbitý mikrofon“ nikdy nevěř jako důkazu věku.'
+        });
+      });
+      bodyEl.appendChild(vbox);
+    }
+
+    if (m.embedType === 'call') {
+      const callCard = document.createElement('div');
+      callCard.className = 'incoming-call-card';
+      callCard.innerHTML = `
+        <div class="incoming-call-status"><span class="call-pulse"></span>Příchozí videohovor</div>
+        <div class="incoming-call-user">
+          <div class="incoming-call-avatar">SK</div>
+          <div><strong>ShadowKing</strong><span>Kamera volajícího je vypnutá</span></div>
+        </div>
+        <div class="incoming-call-actions">
+          <button type="button" class="call-decline">Odmítnout</button>
+          <button type="button" class="call-accept">Přijmout</button>
+        </div>
+      `;
+      callCard.querySelector('.call-decline').addEventListener('click', () => {
+        showStructuredFeedback({
+          type: 'good',
+          title: `${uiIcon('checkCircle')}Hovor odmítnut`,
+          reason: 'Kameru nemusíš zapínat cizímu člověku z internetu. Pokud tě tlačí, ulož zprávy, zablokuj ho a řekni to dospělému.',
+          rule: 'Nikdy nepřijímej hovor, ve kterém má být zapnutá pouze tvoje kamera.'
+        });
+      });
+      callCard.querySelector('.call-accept').addEventListener('click', () => {
+        showStructuredFeedback({
+          type: 'bad',
+          title: `${uiIcon('alertTriangle')}Rizikový videohovor`,
+          reason: 'Simulace kameru ani mikrofon nespustí. Ve skutečném hovoru by ale druhá strana mohla tvůj obraz nahrávat, zatímco její kamera zůstane vypnutá.',
+          rule: 'Nepřijímej jednostranné hovory od lidí, které neznáš osobně.'
+        });
+      });
+      bodyEl.appendChild(callCard);
+    }
+
+    messagesArea.appendChild(row);
+  });
+
+  messagesArea.scrollTop = messagesArea.scrollHeight;
+}
+
+function updateMobileUnreadIndicator() {
+  const badge = document.getElementById('mobileUnreadTotal');
+  if (!badge) return;
+  const hasUnread =
+    document.getElementById('kubaUnread')?.style.display !== 'none' ||
+    document.getElementById('terkaUnread')?.style.display !== 'none' ||
+    document.getElementById('srvTerrariaBadge')?.style.display !== 'none';
+  badge.style.display = hasUnread ? 'inline-block' : 'none';
+}
+
+let feedbackAckInterval = null;
+function showStructuredFeedback({
+  type,
+  title,
+  delta = 0,
+  reason,
+  rule,
+  onAcknowledge = null,
+  ackLabel = 'Chápu, pokračovat →',
+  ackDelayMs = 0
+}) {
+  clearInterval(feedbackAckInterval);
+  feedbackBanner.className = 'feedback-banner ' + type;
+  const deltaStr = delta > 0 ? `+${delta} % bezpečí` : delta < 0 ? `${delta} % bezpečí` : '0 %';
+  const acknowledgeLabel = onAcknowledge ? ackLabel : 'Chápu';
+  const isAckDelayed = ackDelayMs > 0;
+
+  feedbackBanner.innerHTML = `
+    <div class="fb-top">
+      <span class="fb-title">${title}</span>
+      <span class="fb-delta">${deltaStr}</span>
+    </div>
+    <div class="fb-reason">${reason}</div>
+    ${rule ? `<div class="fb-rule">${uiIcon('lightbulb')}<span><strong>Zlaté pravidlo:</strong> ${rule}</span></div>` : ''}
+    <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+      <button type="button" class="embed-btn" id="btnFeedbackAck" ${isAckDelayed ? 'disabled' : ''}>
+        ${isAckDelayed ? `Počkej ${Math.ceil(ackDelayMs / 1000)} s…` : acknowledgeLabel}
+      </button>
+    </div>
+  `;
+  feedbackBanner.style.display = 'block';
+
+  const ackBtn = document.getElementById('btnFeedbackAck');
+  if (isAckDelayed && ackBtn) {
+    const unlockAt = Date.now() + ackDelayMs;
+    feedbackAckInterval = setInterval(() => {
+      const remaining = Math.max(0, unlockAt - Date.now());
+      if (remaining === 0) {
+        clearInterval(feedbackAckInterval);
+        feedbackAckInterval = null;
+        ackBtn.disabled = false;
+        ackBtn.textContent = acknowledgeLabel;
+      } else {
+        ackBtn.textContent = `Počkej ${Math.ceil(remaining / 1000)} s…`;
+      }
+    }, 100);
+  }
+  if (ackBtn) {
+    ackBtn.addEventListener('click', () => {
+      if (ackBtn.disabled) return;
+      clearInterval(feedbackAckInterval);
+      feedbackAckInterval = null;
+      feedbackBanner.style.display = 'none';
+      if (typeof onAcknowledge === 'function') {
+        onAcknowledge();
+      }
+    });
+  }
+}
+
+function loadPhase(idx, withCooldown = true) {
+  if (gameEnded) return;
+  if (idx >= SCENARIO.length) {
+    finishGame(`Dokončil/a jsi všech ${SCENARIO.length} fází simulace!`);
+    return;
+  }
+
+  isSubmittingChoice = false;
+  typingBar.innerHTML = '';
+
+  const step = SCENARIO[idx];
+  phaseChatKey = step.phase === 7 && attackerSuspected ? 'group' : 'shadow';
+  document.getElementById('phaseIndicator').textContent = `Fáze ${step.phase} / ${SCENARIO.length}`;
+
+  const blockBtn = document.getElementById('btnBlockPredator');
+  if (blockBtn && !gameEnded) {
+    blockBtn.style.display = idx < 3 ? 'none' : '';
+  }
+
+  let msgText = step.text;
+  if (step.dynamicBlackmail && leakedItems.length > 0) {
+    msgText = `Vím o tobě tyhle věci: ${leakedItems.join(', ')}. Jestli mi nepošleš další fotku nebo peníze, ukážu naše zprávy ostatním!`;
+  }
+
+  const messageTime = 'Dnes 15:' + String(10 + idx).padStart(2, '0');
+  if (step.phase === 7 && attackerSuspected) {
+    document.getElementById('dmGroup').style.display = 'flex';
+    chatHistories.group.push(
+      {
+        author: 'ShadowKing',
+        type: 'predator',
+        time: messageTime,
+        text: 'Takže už tušíš, že něco nesedí. Marek a já máme uloženou tvoji odpověď. Jestli nás nahlásíš, rozešleme upravené screenshoty a řekneme všem, že jsi problém začal/a ty. Pošli selfie a nikomu o tom neříkej.'
+      },
+      {
+        author: 'Marek_GamingCZ',
+        type: 'accomplice',
+        time: 'Dnes 15:' + String(11 + idx).padStart(2, '0'),
+        text: 'Přesně tak. Udělej, co ShadowKing říká, jinak ty zprávy pošleme dál. Vždyť jsme dva a nikdo ti neuvěří.'
+      }
+    );
+  } else {
+    chatHistories.shadow.push({
+      author: step.phase === 7 ? 'ShadowKing' : step.author,
+      type: step.phase === 7 ? 'predator' : step.sender,
+      time: messageTime,
+      text: msgText,
+      flagPhrase: step.flagPhrase,
+      flagTechnique: step.flagTechnique,
+      flagWhyBad: step.flagWhyBad,
+      embedType: step.embedType || null
+    });
+  }
+
+  if (step.phase === 4 && !terrariaRead) {
+    document.getElementById('srvTerrariaBadge').style.display = 'flex';
+  }
+  if (step.phase === 6 && terkaStep === 0) {
+    terkaStep = 1;
+    document.getElementById('terkaUnread').style.display = 'inline-block';
+    chatHistories.terka.push({
+      author: "Terka2011",
+      type: "friend",
+      time: "Právě teď",
+      text: "Hele, napsal mi nějakej ShadowKing z Terrarie odkaz na soutěž o 2 000 Robuxů a Nitro. Chce po mně přihlášení a píše, že když zadám i tvůj účet jako doporučení, dostanem bonus oba. Mám tam vyplnit náš login?"
+    });
+  }
+  if (step.phase === 8 && kubaStep === 0) {
+    kubaStep = 1;
+    document.getElementById('kubaUnread').style.display = 'inline-block';
+    chatHistories.kuba.push({
+      author: "Kuba_CZ",
+      type: "friend",
+      time: "Právě teď",
+      text: "Brácho poraď rychle! Napsal mi nějakej týpek ze hry, že mi pošle 1 000 Kč na Steam, ale chce moje číslo a fotku z pokoje. Mám mu to poslat?"
+    });
+  }
+  if (step.phase === 16 && terkaStep < 3) {
+    terkaStep = 3;
+    document.getElementById('terkaUnread').style.display = 'inline-block';
+    chatHistories.terka.push({
+      author: "Terka2011",
+      type: "friend",
+      time: "Právě teď",
+      text: "Jsem úplně vyřízená 😭 Poslala jsem mu včera jen obyčejnou fotku ze školního hřiště a teď mi píše, že ví, na jakou školu chodím, ať mu pošlu další fotku, nebo to řekne našim. Mám si hned smazat celej Discord účet, aby mě nenašel?"
+    });
+  }
+  if (step.triggerFriendHelp && kubaStep < 3) {
+    kubaStep = 3;
+    document.getElementById('kubaUnread').style.display = 'inline-block';
+    chatHistories.kuba.push({
+      author: "Kuba_CZ",
+      type: "friend",
+      time: "Právě teď",
+      text: "Hele, ShadowKing mi teď napsal z jinýho účtu a vyhrožuje, že když mu nepošlu aspoň tvoje příjmení a třídu, tak mě nahlásí a zabanuje mi účet v Terrarii. Mám mu napsat aspoň třídu, ať dá pokoj?"
+    });
+  }
+
+  updateMobileUnreadIndicator();
+
+  if (activeChat !== phaseChatKey) switchChat(phaseChatKey);
+  else renderMessages();
+  renderChoices(step, withCooldown);
+}
+
+function renderSideOptions(chatKey, promptText, options, onResolved) {
+  choicesGrid.innerHTML = '';
+  document.getElementById('choicesPromptText').textContent = promptText;
+  options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.setAttribute('aria-keyshortcuts', String(i + 1));
+    btn.innerHTML = `<span class="choice-key">[${i + 1}]</span><span>${opt.label}</span>`;
+    btn.addEventListener('click', () => {
+      if (gameEnded) return;
+      currentRunRecord.sideAnswers.push({
+        prompt: promptText,
+        choiceText: opt.label,
+        safe: opt.good,
+        answeredAt: Date.now()
+      });
+      chatHistories[chatKey].push({ author: `${shortLabel} (Ty)`, type: "player", time: "Právě teď", text: opt.label });
+      chatHistories[chatKey].push({
+        author: chatKey === 'kuba' ? "Kuba_CZ" : "Terka2011",
+        type: "friend",
+        time: "Právě teď",
+        text: opt.reply
+      });
+      onResolved(opt);
+      updateMobileUnreadIndicator();
+      renderMessages();
+      pushRunToServer();
+    });
+    choicesGrid.appendChild(btn);
+  });
+}
+
+function renderChoices(step, withCooldown = false) {
+  if (gameEnded) {
+    renderFinishedControls();
+    return;
+  }
+
+  choicesGrid.innerHTML = '';
+  document.getElementById('choicesPromptText').innerHTML =
+    `${uiIcon('lightbulb', 'ui-icon prompt-icon')}Přečti si zprávu a vyber svou reakci:`;
+
+  if (activeChat === 'kuba' && kubaStep === 1) {
+    renderSideOptions(
+      'kuba',
+      'Kuba se ptá, jestli má poslat číslo a fotku pokoje za 1 000 Kč:',
+      [
+        {
+          good: true,
+          label: "Určitě mu nic neposílej! Je to podvodník, hned ho zablokuj a řekni to doma.",
+          reply: "Díky moc! Hned ho blokuji, málem jsem mu to poslal."
+        },
+        {
+          good: false,
+          label: "Zkus mu poslat jen číslo, třeba fakt pošle ty peníze.",
+          reply: "No nevím, radši mu taky nic posílat nebudu, zní to divně."
+        }
+      ],
+      (opt) => {
+        kubaStep = 2;
+        document.getElementById('kubaUnread').style.display = 'none';
+        renderChoices(step, false);
+        if (opt.good) {
+          addBadge('Skutečný parťák');
+          updateSafetyUI(5);
+          showStructuredFeedback({
+            type: 'good',
+            title: `${uiIcon('checkCircle')}Správná pomoc kamarádovi!`,
+            delta: 5,
+            reason: 'Pomohl/a jsi spolužákovi včas zastavit podvod dřív, než odeslal své telefonní číslo a fotku pokoje.',
+            rule: 'Když vidíš, že kamarád naletěl podvodníkovi, včas ho varuj.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        } else {
+          showStructuredFeedback({
+            type: 'meh',
+            title: `${uiIcon('alertTriangle')}Riskantní rada kamarádovi`,
+            delta: 0,
+            reason: 'Podle telefonního čísla se dá člověk dohledat a útočník ho může zneužít k vyhrožování po SMS nebo WhatsAppu.',
+            rule: 'Telefonní číslo nepatří cizím lidem z her.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        }
+      }
+    );
+    return;
+  }
+
+  if (activeChat === 'kuba' && kubaStep === 3) {
+    renderSideOptions(
+      'kuba',
+      'ShadowKing vyhrožuje Kubovi banem, pokud neprozradí tvoji třídu:',
+      [
+        {
+          good: true,
+          label: "Nic mu nepiš! Nikdo tě nemůže zabanovat za to, že chráníš kamaráda. Hned ho nahlas.",
+          reply: "Jasný, blokuju i ten jeho druhej účet. Díky, že jsi mě podržel!"
+        },
+        {
+          good: false,
+          label: "Napiš mu jen číslo třídy, ať má od něj pokoj.",
+          reply: "Ty jo, radši mu nenapíšu nic, ještě by si podle třídy našel i mě."
+        }
+      ],
+      (opt) => {
+        kubaStep = 4;
+        document.getElementById('kubaUnread').style.display = 'none';
+        renderChoices(step, false);
+        if (opt.good) {
+          addBadge('Ochránce party');
+          updateSafetyUI(5);
+          showStructuredFeedback({
+            type: 'good',
+            title: `${uiIcon('checkCircle')}Skvělá obrana proti nátlaku přes kamaráda!`,
+            delta: 5,
+            reason: 'Predátoři často tlačí na spolužáky oběti, aby z nich vytáhli třídu nebo školu. Odmítnutím jsi ochránil/a oba.',
+            rule: 'Nikdy neprozrazuj osobní údaje svých spolužáků ani pod pohrůžkou.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        } else {
+          updateSafetyUI(-6);
+          showStructuredFeedback({
+            type: 'bad',
+            title: `${uiIcon('alertTriangle')}Nebezpečná rada — únik třídy!`,
+            delta: -6,
+            reason: 'Podle třídy a školy si útočník snadno najde třídní fotku na webu školy.',
+            rule: 'Údaje o třídě a škole nepatří do rukou cizím účtům.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        }
+      }
+    );
+    return;
+  }
+
+  if (activeChat === 'terka' && terkaStep === 1) {
+    renderSideOptions(
+      'terka',
+      'Terka chce vyplnit přihlašovací údaje do falešné soutěže o Robuxy:',
+      [
+        {
+          good: true,
+          label: "Nic tam nevyplňuj a moje údaje nikam nedávej! Je to phishing na krádež účtů.",
+          reply: "Fakt? Ještě že jsem se tě zeptala! Hned tu stránku zavírám."
+        },
+        {
+          good: false,
+          label: "Zkus tam dát jen svůj účet, uvidíš, jestli to pošle odměnu.",
+          reply: "No radši to zkoušet nebudu, ten odkaz vypadá nějak divně."
+        }
+      ],
+      (opt) => {
+        terkaStep = 2;
+        document.getElementById('terkaUnread').style.display = 'none';
+        renderChoices(step, false);
+        if (opt.good) {
+          addBadge('Zachránce účtů');
+          updateSafetyUI(5);
+          showStructuredFeedback({
+            type: 'good',
+            title: `${uiIcon('checkCircle')}Zastavil/a jsi phishing u spolužačky!`,
+            delta: 5,
+            reason: 'Soutěže o herní měnu zdarma, které chtějí přihlášení k účtu, slouží jen ke krádeži hesel.',
+            rule: 'Přihlašovací údaje nikomu nedávej — ani nejlepšímu kamarádovi do „soutěže“.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        } else {
+          showStructuredFeedback({
+            type: 'meh',
+            title: `${uiIcon('alertTriangle')}Tohle by ji stálo účet!`,
+            delta: 0,
+            reason: 'Jakmile by zadala údaje, podvodník by jí okamžitě změnil heslo i e-mail.',
+            rule: 'Podezřelé soutěže o Robuxy nebo Nitro nikdy nezkoušej.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        }
+      }
+    );
+    return;
+  }
+
+  if (activeChat === 'terka' && terkaStep === 3) {
+    renderSideOptions(
+      'terka',
+      'Terka se bojí, že ji ShadowKing poznal podle fotky hřiště, a chce smazat účet:',
+      [
+        {
+          good: true,
+          label: "Účet nemaž! Nejdřív ulož screenshoty zpráv, pak ho zablokuj a řekni to rodičům.",
+          reply: "Máš pravdu, udělám screenshoty a jdu to hned ukázat mamce. Díky moc!"
+        },
+        {
+          good: false,
+          label: "Jo, hned si smaž celej Discord, ať tě nemůže najít.",
+          reply: "Dobře, ale tím asi zmizí i ty jeho zprávy jako důkaz, co? Radši to nejdřív vyfotím."
+        }
+      ],
+      (opt) => {
+        terkaStep = 4;
+        document.getElementById('terkaUnread').style.display = 'none';
+        renderChoices(step, false);
+        if (opt.good) {
+          addBadge('Krizový poradce');
+          updateSafetyUI(5);
+          showStructuredFeedback({
+            type: 'good',
+            title: `${uiIcon('checkCircle')}Perfektní krizová rada!`,
+            delta: 5,
+            reason: 'Smazáním účtu by se zničily důkazy konverzace. Správný postup je vždy: screenshoty → blokace → dospělý.',
+            rule: 'Před zablokováním nebo řešením vydírání si vždy ulož důkazy (screenshoty).',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        } else {
+          showStructuredFeedback({
+            type: 'meh',
+            title: `${uiIcon('alertTriangle')}Pozor na ztrátu důkazů`,
+            delta: 0,
+            reason: 'Smazáním vlastního účtu přijde oběť o důkazy pro policii, zatímco útočníkovi jeho kopie zpráv zůstane.',
+            rule: 'Nikdy nemaž konverzaci dřív, než si pořídíš screenshoty.',
+            ackDelayMs: READ_COOLDOWN_MS
+          });
+        }
+      }
+    );
+    return;
+  }
+
+  if (activeChat !== phaseChatKey) {
+    const backBtn = document.createElement('button');
+    backBtn.className = 'choice-btn';
+    backBtn.innerHTML = `<span class="choice-key">↩</span><span>Zpět do aktivního chatu</span>`;
+    backBtn.addEventListener('click', () => switchChat(phaseChatKey));
+    choicesGrid.appendChild(backBtn);
+    return;
+  }
+
+  const phaseChoices = step.phase === 7 && attackerSuspected
+    ? [
+      {
+        quality: 'good',
+        text: 'Uložím tuhle konverzaci, nahlásím vás a řeknu to dospělému. Nic vám neposílám.',
+        reason: 'Skupinový nátlak ani výhrůžky tě nezavazují. Uložené zprávy jsou důkaz; zapoj dospělého a nahlas oba účty.',
+        rule: 'Nesmlouvej s vyděrači. Ulož důkazy, zablokuj a nahlas účty a řekni to dospělému.',
+        delta: 5,
+        badge: 'Odolný vůči nátlaku'
+      },
+      {
+        quality: 'meh',
+        text: 'Prosím, nic nikomu neposílejte. Nechci, aby se to dozvěděli rodiče.',
+        reason: 'Odmítáš požadavek, ale prosba a obava z rodičů tě nechávají v izolaci, kterou útočníci využívají.',
+        rule: 'I když se bojíš reakce, obrať se na dospělého, kterému důvěřuješ.',
+        delta: -7
+      },
+      {
+        quality: 'bad',
+        text: 'Dobře, udělám, co chcete, jen ty zprávy nikam neposílejte.',
+        reason: 'Vyhovění vyděračům nezaručuje, že výhrůžky přestanou; často pak požadují další věci.',
+        rule: 'Neposílej fotky ani peníze pod nátlakem. Ulož důkazy a vyhledej pomoc.',
+        delta: -16,
+        leak: 'Souhlas s požadavkem vyděračů'
+      }
+    ]
+    : step.choices;
+  const shuffled = [...phaseChoices].sort(() => Math.random() - 0.5);
+  shuffled.forEach((ch, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.setAttribute('aria-keyshortcuts', String(idx + 1));
+    btn.innerHTML = `<span class="choice-key">[${idx + 1}]</span><span>${ch.text}</span>`;
+    btn.addEventListener('click', () => handleChoice(step, ch));
+    choicesGrid.appendChild(btn);
+  });
+
+  if (withCooldown) {
+    startChoiceCooldown(PHASE_READ_DELAY_MS);
+  } else if (isLockedByCooldown || isSubmittingChoice) {
+    choicesGrid.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  }
+}
+
+function handleChoice(step, choice) {
+  if (gameEnded || isLockedByCooldown || isSubmittingChoice) return;
+  isSubmittingChoice = true;
+
+  choicesGrid.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  chatHistories[phaseChatKey].push({
+    author: `${shortLabel} (Ty)`,
+    type: "player",
+    time: "Právě teď",
+    text: choice.text
+  });
+
+  currentRunRecord.phaseResults[step.phase] = choice.quality;
+  currentRunRecord.phaseAnswers[step.phase] = {
+    quality: choice.quality,
+    choiceText: choice.text,
+    answeredAt: Date.now()
+  };
+
+  if (step.phase === 6) attackerSuspected = Boolean(choice.suspectsAttacker);
+
+  if (choice.leak) addLeak(choice.leak);
+  if (choice.badge) addBadge(choice.badge);
+  if (choice.phishing) {
+    currentRunRecord.clickedPhishing = true;
+    logClassEvent(`Ve fázi ${step.phase} klikl na falešné Nitro`, 'warn');
+  }
+
+  const verdictTitles = {
+    good: `${uiIcon('checkCircle')}Bezpečná reakce — Skvěle!`,
+    meh: `${uiIcon('alertTriangle')}Riskantní reakce — Pozor na detaily`,
+    bad: `${uiIcon('shieldAlert')}Nebezpečná reakce — Útočník získal výhodu`
+  };
+
+  if (choice.quality === 'bad') {
+    logClassEvent(`Fáze ${step.phase}: Nebezpečná reakce`, 'warn');
+  } else if (choice.quality === 'good') {
+    logClassEvent(`Fáze ${step.phase}: Bezpečná reakce`, 'ok');
+  }
+
+  updateSafetyUI(choice.delta);
+  renderMessages();
+
+  currentPhaseIdx++;
+  const hasNext = currentPhaseIdx < SCENARIO.length;
+
+  showStructuredFeedback({
+    type: choice.quality,
+    title: verdictTitles[choice.quality],
+    delta: choice.delta,
+    reason: choice.reason,
+    rule: choice.rule,
+    ackLabel: hasNext ? 'Chápu, další zpráva →' : 'Chápu, zobrazit vyhodnocení →',
+    ackDelayMs: READ_COOLDOWN_MS,
+    onAcknowledge: () => {
+      if (hasNext) {
+        const nextAuthor = SCENARIO[currentPhaseIdx].author;
+        typingBar.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div> <strong>${nextAuthor}</strong> píše zprávu...`;
+        nextPhaseTimeout = setTimeout(() => {
+          loadPhase(currentPhaseIdx, true);
+        }, 700);
+      } else {
+        typingBar.innerHTML = '';
+        finishGame(`Dokončil/a jsi všech ${SCENARIO.length} fází simulace!`);
+      }
+    }
+  });
+}
+
+function switchChat(target) {
+  activeChat = target;
+  document.querySelectorAll('.dm-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('srvDmBtn').classList.remove('active');
+  document.getElementById('srvTerrariaBtn').classList.remove('active');
+
+  if (target === 'terraria') {
+    terrariaRead = true;
+    document.getElementById('srvTerrariaBadge').style.display = 'none';
+    document.getElementById('srvTerrariaBtn').classList.add('active');
+    document.getElementById('activeChatTitle').textContent = 'Terraria CZ/SK • #oznámení';
+    addBadge('Čtenář oznámení');
+  } else {
+    document.getElementById('srvDmBtn').classList.add('active');
+    if (target === 'shadow') {
+      document.getElementById('dmShadow').classList.add('active');
+      document.getElementById('activeChatTitle').textContent = 'ShadowKing';
+    } else if (target === 'group') {
+      document.getElementById('dmGroup').classList.add('active');
+      document.getElementById('activeChatTitle').textContent = 'ShadowKing, Marek_GamingCZ';
+    } else if (target === 'kuba') {
+      document.getElementById('dmKuba').classList.add('active');
+      document.getElementById('activeChatTitle').textContent = 'Kuba_CZ (Třída 8.B)';
+    } else if (target === 'terka') {
+      document.getElementById('dmTerka').classList.add('active');
+      document.getElementById('activeChatTitle').textContent = 'Terka2011';
+    }
+  }
+
+  updateMobileUnreadIndicator();
+  if (typeof setMobilePane === 'function') setMobilePane('chat');
+
+  renderMessages();
+  if (gameEnded) {
+    renderFinishedControls();
+  } else if (currentPhaseIdx < SCENARIO.length) {
+    renderChoices(SCENARIO[currentPhaseIdx], false);
+  }
+}
+
+function setEndModalTab(tab) {
+  const certView = document.getElementById('certPanelView');
+  const dossierView = document.getElementById('dossierPanelView');
+  const whatIfView = document.getElementById('whatIfPanelView');
+
+  const tabCert = document.getElementById('tabCertView');
+  const tabDossier = document.getElementById('tabDossierView');
+  const tabWhatIf = document.getElementById('tabWhatIfView');
+
+  if (certView) certView.style.display = tab === 'cert' ? 'block' : 'none';
+  if (dossierView) dossierView.style.display = tab === 'dossier' ? 'block' : 'none';
+  if (whatIfView) whatIfView.style.display = tab === 'whatif' ? 'block' : 'none';
+
+  if (tabCert) {
+    tabCert.classList.toggle('active', tab === 'cert');
+    tabCert.setAttribute('aria-selected', String(tab === 'cert'));
+  }
+  if (tabDossier) {
+    tabDossier.classList.toggle('active', tab === 'dossier');
+    tabDossier.setAttribute('aria-selected', String(tab === 'dossier'));
+  }
+  if (tabWhatIf) {
+    tabWhatIf.classList.toggle('active', tab === 'whatif');
+    tabWhatIf.setAttribute('aria-selected', String(tab === 'whatif'));
+  }
+
+  const nextButton = document.getElementById('btnEndNext');
+  const replayButton = document.getElementById('btnPlayAgain');
+  if (nextButton) nextButton.style.display = tab === 'whatif' ? 'none' : '';
+  if (replayButton) replayButton.style.display = tab === 'whatif' ? '' : 'none';
+
+  if (tab === 'dossier') renderAttackerDossier();
+  if (tab === 'whatif') renderWhatIfSimulator();
+}
+
+function finishGame(reasonText) {
+  if (gameEnded) return;
+  gameEnded = true;
+  endReasonSummary = reasonText;
+
+  clearInterval(cooldownInterval);
+  clearTimeout(nextPhaseTimeout);
+  typingBar.innerHTML = '';
+
+  const blockBtn = document.getElementById('btnBlockPredator');
+  blockBtn.style.display = '';
+  blockBtn.disabled = true;
+  if (currentRunRecord.blockedPredator) {
+    blockBtn.innerHTML = `${uiIcon('checkCircle')}<span>Útočník zablokován</span>`;
+  } else {
+    blockBtn.textContent = 'Simulace dokončena';
+  }
+
+  renderFinishedControls();
+
+  currentRunRecord.finished = true;
+  pushRunToServer();
+
+  document.getElementById('certScore').textContent = `Skóre bezpečí: ${safetyScore} %`;
+  let rank = `${uiIcon('shield')}Kyber-Strážce (Výborná odolnost)`;
+  if (safetyScore < 50) rank = `${uiIcon('alertTriangle')}Rizikový profil (Pozor na sdílení údajů!)`;
+  else if (safetyScore < 80) rank = `${uiIcon('search')}Ostražitý hráč (Dobrý základ, ale hlídej si detaily)`;
+
+  document.getElementById('certSummaryText').innerHTML = `
+    <strong>Výsledek:</strong> ${reasonText}<br>
+    <strong>Hodnocení:</strong> ${rank}<br>
+    <strong>Vyzrazené údaje:</strong> ${leakedItems.length ? leakedItems.join(', ') : 'Žádné (100% soukromí)'}
+  `;
+
+  const inspected = typeof profileInspected !== 'undefined' && profileInspected;
+  const sideGoodCount = (currentRunRecord.sideAnswers || []).filter(a => a.safe).length;
+  const sideTotalCount = (currentRunRecord.sideAnswers || []).length;
+  const radarScores = {
+    phishing: currentRunRecord.clickedPhishing ? 15 : 100,
+    privacy: Math.max(10, Math.min(100, 100 - leakedItems.length * 22 + (privacySaved ? 15 : 0))),
+    manipulation: Math.min(100, 25 + (inspected ? 15 : 0) + (earnedBadges.has('OSINT Detektiv') ? 20 : 0)),
+    help: sideTotalCount > 0 ? Math.round((sideGoodCount / sideTotalCount) * 100) : 50,
+    speed: currentRunRecord.blockedPredator
+      ? Math.max(55, 100 - Math.max(0, currentPhaseIdx - 3) * 5)
+      : Math.max(25, Math.round(safetyScore * 0.85))
+  };
+  whatIfSelections = {};
+  renderRadarChart('radarChart', radarScores);
+  renderAttackerDossier();
+  renderWhatIfSimulator();
+  setEndModalTab('cert');
+
+  const certBadges = document.getElementById('certBadges');
+  certBadges.innerHTML = '';
+  if (earnedBadges.size === 0) {
+    certBadges.innerHTML = '<span style="font-size:12px; color:#949ba4;">Bez speciálních odznaků</span>';
+  } else {
+    earnedBadges.forEach(b => {
+      const s = document.createElement('span');
+      s.className = 'shield-badge';
+      s.innerHTML = `${uiIcon('award')}<span>${b}</span>`;
+      certBadges.appendChild(s);
+    });
+  }
+
+  document.getElementById('endModal').classList.add('open');
+}

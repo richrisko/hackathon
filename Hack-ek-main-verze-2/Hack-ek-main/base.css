@@ -1,0 +1,159 @@
+:root {
+  --bg-tertiary: #1e1f22;
+  --bg-secondary: #2b2d31;
+  --bg-primary: #313338;
+  --bg-profile: #232428;
+  --bg-input: #383a40;
+  --bg-hover: #35373c;
+  --bg-active: #404249;
+  --text-normal: #dbdee1;
+  --text-muted: #949ba4;
+  --text-header: #f2f3f5;
+  --blurple: #5865f2;
+  --blurple-hover: #4752c4;
+  --green: #23a55a;
+  --yellow: #f0b232;
+  --red: #f23f43;
+  --border-subtle: #1f2023;
+  --font-main: 'gg sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  font-family: var(--font-main);
+  background-color: var(--bg-tertiary);
+  color: var(--text-normal);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* TOP EDUKACNI / HACKATHON BAR */
+.top-banner {
+  background: linear-gradient(90deg, #18191c 0%, #242736 50%, #18191c 100%);
+  border-bottom: 1px solid #3f424b;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 30;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+
+.brand-pill {
+  background: var(--blurple);
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.room-pill {
+  background: #141517;
+  border: 1px solid #3b3e47;
+  color: #a5b4fc;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-pill:hover {
+  border-color: var(--blurple);
+}
+
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yellow);
+  display: inline-block;
+}
+
+.sync-dot.live {
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.safety-widget {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #141517;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #2e3036;
+  font-size: 12px;
+}
+
+.safety-bar-wrap {
+  width: 110px;
+  height: 8px;
+  background: #2b2d31;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.safety-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--green);
+  transition: width 0.35s ease, background-color 0.35s ease;
+}
+
+.mode-switch-btn {
+  background: #2b2d31;
+  color: #f2f3f5;
+  border: 1px solid #454954;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: 0.15s;
+}
+
+.mode-switch-btn:hover {
+  background: #383b42;
+  border-color: var(--blurple);
+}
+
+.mode-switch-btn.active-teacher {
+  background: var(--blurple);
+  border-color: var(--blurple);
+  color: #fff;
+}
+

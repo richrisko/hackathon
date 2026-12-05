@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Presenter · Quizvy</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <main class="admin-shell">
+    <section class="login-card" id="loginView" aria-labelledby="loginTitle">
+      <a class="brand" href="./" aria-label="Zpět k simulaci">
+        <span class="brand-mark">K</span>
+        <span>KYBER<span class="brand-light">ŠTÍT</span></span>
+      </a>
+      <h1 id="loginTitle">Výsledky patří<br />jen do vašich rukou.</h1>
+      <p class="login-copy">Přihlaste se a zobrazte anonymní průběh a odpovědi účastníků.</p>
+      <form id="loginForm">
+        <label for="username">Uživatelské jméno</label>
+        <input id="username" name="username" autocomplete="username" required />
+        <label for="password">Heslo</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button class="primary-button" type="submit">Otevřít přehled <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="privacy-note"><span class="status-pip"></span> Zabezpečený přístup · žádná jména ani osobní údaje</p>
+    </section>
+
+    <section class="dashboard" id="dashboardView" hidden>
+      <header class="dashboard-header">
+        <a class="brand" href="./" aria-label="Zpět k simulaci">
+          <span class="brand-mark">K</span>
+          <span>KYBER<span class="brand-light">ŠTÍT</span></span>
+        </a>
+        <div class="header-actions">
+          <span class="live-status"><span class="status-pip"></span> ANONYMNÍ SBĚR ZAPNUT</span>
+          <button class="quiet-button" id="logoutButton" type="button">Odhlásit</button>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        <div class="page-heading">
+          <div>
+            <h1>Jak se rozhodovali?</h1>
+            <p class="muted">Výsledky se průběžně ukládají. Každý řádek představuje samostatnou anonymní hru.</p>
+          </div>
+          <button class="danger-button" id="resetButton" type="button">Vymazat výsledky</button>
+        </div>
+
+        <p class="dashboard-error" id="dashboardError" role="alert"></p>
+
+        <section class="metric-grid" aria-label="Souhrnné výsledky">
+          <article class="metric-card"><span>ODEHRANÝCH HER</span><strong id="totalRuns">0</strong><small>Samostatné anonymní pokusy</small></article>
+          <article class="metric-card"><span>PRŮMĚRNÉ SKÓRE</span><strong id="averageSafety">—</strong><small>Úroveň bezpečného rozhodování</small></article>
+          <article class="metric-card"><span>PADLI NA PHISHING</span><strong id="phishingCount">0</strong><small>Otevřeli falešné Nitro</small></article>
+          <article class="metric-card"><span>ZABLOKOVALI ÚTOČNÍKA</span><strong id="blockedCount">0</strong><small>Ukončili chat blokováním</small></article>
+        </section>
+
+        <section class="panel phase-panel">
+          <div class="panel-heading">
+            <div><h2>Odpovědi podle fáze</h2></div>
+            <div class="chart-legend"><span class="legend-safe"></span> Bezpečné <span class="legend-risk"></span> Nejisté / rizikové</div>
+          </div>
+          <div class="phase-chart" id="phaseChart"></div>
+        </section>
+
+        <section class="panel responses-panel">
+          <div class="panel-heading">
+            <div><h2>Průběh jednotlivých her</h2></div>
+            <span class="refresh-label" id="refreshLabel">Aktualizuje se každých 5 s</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Účastník</th><th>Skóre</th><th>Postup</th><th>Phishing</th><th>Stav</th><th></th></tr></thead>
+              <tbody id="runsTable"></tbody>
+            </table>
+            <p class="empty-state" id="emptyState">Zatím tu nejsou žádné výsledky. Nové hry se objeví automaticky.</p>
+          </div>
+        </section>
+
+        <section class="panel event-panel">
+          <div class="panel-heading">
+            <div><h2>Události</h2></div>
+          </div>
+          <div class="event-list" id="eventList"></div>
+        </section>
+
+        <p class="footer-note">Odpovědi jsou přiřazené pouze k náhodnému ID hry. Aplikace nesbírá jména, e-maily ani volný text od účastníků.</p>
+      </div>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
