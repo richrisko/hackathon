@@ -139,7 +139,9 @@ const DISCORD_REDIRECT_URL = "discord.html";
 
     function getViewMetrics() {
       if (state.mode === "countdown" || state.mode === "match" || state.mode === "round_over") {
-        return { vw: 640, vh: 360, scale: 3 };
+        const mobileLandscape = isMobileDevice() &&
+          window.matchMedia("(orientation: landscape)").matches;
+        return { vw: 640, vh: mobileLandscape ? 300 : 360, scale: 3 };
       }
       return { vw: 480, vh: 270, scale: 4 };
     }
@@ -150,6 +152,13 @@ const DISCORD_REDIRECT_URL = "discord.html";
 
     function isMobileDevice() {
       return window.innerWidth <= 760 || Boolean(coarsePointerQuery && coarsePointerQuery.matches);
+    }
+
+    function getGameCameraOffsetY() {
+      const inGame = state.mode === "countdown" || state.mode === "match" || state.mode === "round_over";
+      const mobileLandscape = isMobileDevice() &&
+        window.matchMedia("(orientation: landscape)").matches;
+      return inGame && mobileLandscape ? 60 : 0;
     }
 
     const hotbarEl = document.getElementById("hotbar");

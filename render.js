@@ -81,7 +81,8 @@
       color = "#ffffff",
       align = "left",
       bold = false,
-      shadow = true
+      shadow = true,
+      worldSpace = false
     } = {}) {
       const { vw, vh, scale } = getViewMetrics();
       const pixelScaleX = canvas.width / vw;
@@ -92,7 +93,7 @@
       ctx.textAlign = align;
       ctx.textBaseline = "alphabetic";
       const px = Math.round(vx * pixelScaleX);
-      const py = Math.round(vy * pixelScaleY);
+      const py = Math.round((vy - (worldSpace ? getGameCameraOffsetY() : 0)) * pixelScaleY);
       if (shadow) {
         ctx.fillStyle = "rgba(7, 10, 18, 0.9)";
         ctx.fillText(text, px + 2, py + 2);
@@ -246,15 +247,19 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, vw, vh);
 
-      const shift = (time * 0.014) % 720;
-      [40, 260, 490].forEach((cx, i) => {
-        const x = ((cx + shift) % 720) - 70;
-        ctx.fillStyle = "rgba(220, 200, 255, 0.12)";
-        ctx.fillRect(x, 54 + i * 28, 52, 10);
-        ctx.fillRect(x + 12, 48 + i * 28, 28, 6);
-      });
+      if (!isMobileDevice()) {
+        const shift = (time * 0.014) % 720;
+        [40, 260, 490].forEach((cx, i) => {
+          const x = ((cx + shift) % 720) - 70;
+          ctx.fillStyle = "rgba(220, 200, 255, 0.12)";
+          ctx.fillRect(x, 54 + i * 28, 52, 10);
+          ctx.fillRect(x + 12, 48 + i * 28, 28, 6);
+        });
+      }
 
-      drawCachedLayer("bedwarsPlatforms", vw, vh, layerCtx => {
+      ctx.save();
+      ctx.translate(0, -getGameCameraOffsetY());
+      drawCachedLayer("bedwarsPlatforms", vw, 360, layerCtx => {
         BEDWARS_ISLANDS.forEach(isl => {
           const topType = isl.kind === "mid" ? "stoneBlock" : "grassBlock";
           const topPal = isl.kind === "mid" ? ITEM_PALETTES.stoneBlock : ITEM_PALETTES.grassBlock;
@@ -273,9 +278,9 @@
           ? { "1": "#ffffff", "2": "#ffffff", "3": "#ffffff", "4": "#ffd166" }
           : { "1": "#4ea8de", "2": "#ffffff", "3": "#90e0ef", "4": "#6e472b" };
         drawIcon16(ctx, "bed", BLUE_BED_POS.x, BLUE_BED_POS.y, 1, pal);
-        drawCrispText(`MODRÁ ${state.beds.blueHp}/5`, BLUE_BED_POS.x + 8, BLUE_BED_POS.y - 3, { size: 17, color: "#74d0ff", align: "center", bold: true });
+        drawCrispText(`MODRÁ ${state.beds.blueHp}/5`, BLUE_BED_POS.x + 8, BLUE_BED_POS.y - 3, { size: 17, color: "#74d0ff", align: "center", bold: true, worldSpace: true });
       } else {
-        drawCrispText("ZNIČENO", BLUE_BED_POS.x + 8, BLUE_BED_POS.y + 11, { size: 17, color: "#9aa4b8", align: "center", bold: true });
+        drawCrispText("ZNIČENO", BLUE_BED_POS.x + 8, BLUE_BED_POS.y + 11, { size: 17, color: "#9aa4b8", align: "center", bold: true, worldSpace: true });
       }
 
       if (state.beds.redAlive) {
@@ -283,10 +288,11 @@
           ? { "1": "#ffffff", "2": "#ffffff", "3": "#ffffff", "4": "#ffd166" }
           : { "1": "#d94e4e", "2": "#ffffff", "3": "#ff8787", "4": "#6e472b" };
         drawIcon16(ctx, "bed", RED_BED_POS.x, RED_BED_POS.y, 1, pal);
-        drawCrispText(`ČERVENÁ ${state.beds.redHp}/5`, RED_BED_POS.x + 8, RED_BED_POS.y - 3, { size: 17, color: "#ff8fa3", align: "center", bold: true });
+        drawCrispText(`ČERVENÁ ${state.beds.redHp}/5`, RED_BED_POS.x + 8, RED_BED_POS.y - 3, { size: 17, color: "#ff8fa3", align: "center", bold: true, worldSpace: true });
       } else {
-        drawCrispText("ZNIČENO", RED_BED_POS.x + 8, RED_BED_POS.y + 11, { size: 17, color: "#9aa4b8", align: "center", bold: true });
+        drawCrispText("ZNIČENO", RED_BED_POS.x + 8, RED_BED_POS.y + 11, { size: 17, color: "#9aa4b8", align: "center", bold: true, worldSpace: true });
       }
+      ctx.restore();
 
       drawCrispText(`${getModeLabel()}  |  Zbývá: ${formatTime(state.matchSecondsLeft)}`, 16, 48, { size: 24, color: "#ff8fa3", bold: true });
     }
@@ -305,7 +311,7 @@
       ctx.fillStyle = ratio > 0.5 ? "#52d17c" : (ratio > 0.25 ? "#ffd166" : "#ff4d6d");
       ctx.fillRect(bx, by, Math.round(barW * ratio), barH);
 
-      drawCrispText(`${hp}/${maxHp}`, x + 8, by - 2, { size: 16, color: "#ffffff", align: "center", bold: true });
+      drawCrispText(`${hp}/${maxHp}`, x + 8, by - 2, { size: 16, color: "#ffffff", align: "center", bold: true, worldSpace: true });
     }
 
     function drawTerrariaChar(ent, role, heldItem, time) {
@@ -466,10 +472,11 @@
       if (state.mode !== "match" || state.player.respawning) return;
       const { vw, vh } = getViewMetrics();
       const activeAction = getCurrentSlots()[state.selectedSlot]?.action;
+      const cameraY = getGameCameraOffsetY();
 
       if (activeAction === "wool") {
         const { gx, gy, valid } = getTargetWoolCell();
-        if (gx < 0 || gx > vw - 16 || gy < 32 || gy > vh - 16) return;
+        if (gx < 0 || gx > vw - 16 || gy < Math.max(32, cameraY) || gy > cameraY + vh - 16) return;
 
         ctx.save();
         ctx.fillStyle = valid ? "rgba(82, 209, 124, 0.28)" : "rgba(255, 77, 109, 0.28)";
@@ -491,7 +498,7 @@
         const target = getTargetShearsTarget();
         if (!target) return;
         const { x, y, valid, kind } = target;
-        if (x < 0 || x > vw - 16 || y < 32 || y > vh - 16) return;
+        if (x < 0 || x > vw - 16 || y < Math.max(32, cameraY) || y > cameraY + vh - 16) return;
 
         ctx.save();
         if (kind === "invalid" || !valid) {
@@ -542,6 +549,9 @@
         drawBedWarsScene(time);
       }
 
+      ctx.save();
+      ctx.translate(0, -getGameCameraOffsetY());
+
       if (state.mode === "match" || state.mode === "countdown" || state.mode === "round_over") {
         state.woolBlocks.forEach(b => {
           drawIcon16(ctx, "wool", b.x, b.y, 1, ITEM_PALETTES.wool);
@@ -569,14 +579,15 @@
           drawTerrariaChar(enemy, "enemy", "sword", time);
           if (state.mode === "match") {
             drawHpBar(enemy.x, enemy.y - 9, enemy.hp, enemy.maxHp);
-            drawCrispText(enemy.name, enemy.x + 8, enemy.y - 19, { size: 19, color: "#ffffff", align: "center", bold: true });
+              drawCrispText(enemy.name, enemy.x + 8, enemy.y - 19, { size: 19, color: "#ffffff", align: "center", bold: true, worldSpace: true });
           } else {
-            drawCrispText(enemy.name, enemy.x + 8, enemy.y - 6, { size: 19, color: "#ffffff", align: "center", bold: true });
+              drawCrispText(enemy.name, enemy.x + 8, enemy.y - 6, { size: 19, color: "#ffffff", align: "center", bold: true, worldSpace: true });
           }
         });
       }
 
       drawParticles();
+      ctx.restore();
 
       if (state.mode === "match") {
         const respawningBots = state.enemies.filter(b => b.respawning);
@@ -631,12 +642,17 @@
     }
 
     let lastFrameTime = performance.now();
+    let lastCanvasMode = state.mode;
     function loop(now) {
       const rawDt = now - lastFrameTime;
       lastFrameTime = now;
       const dt = Math.min(50, Math.max(0, rawDt));
 
       update(dt);
+      if (state.mode !== lastCanvasMode) {
+        resizeGameCanvas();
+        lastCanvasMode = state.mode;
+      }
       render();
       requestAnimationFrame(loop);
     }

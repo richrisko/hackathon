@@ -654,14 +654,15 @@
       }
       const x = ((clientX - rect.left - offsetX) / drawW) * vw;
       const y = ((clientY - rect.top - offsetY) / drawH) * vh;
-      return { x, y };
+      return { x, y: y + getGameCameraOffsetY() };
     }
 
     window.addEventListener("mousemove", e => {
       const { vw, vh } = getViewMetrics();
       const pos = getCanvasCoords(e.clientX, e.clientY);
       state.mouse.x = Math.max(0, Math.min(vw - 1, pos.x));
-      state.mouse.y = Math.max(0, Math.min(vh - 1, pos.y));
+      const cameraY = getGameCameraOffsetY();
+      state.mouse.y = Math.max(cameraY, Math.min(cameraY + vh - 1, pos.y));
       state.mouse.active = true;
     });
 
@@ -672,7 +673,8 @@
       const { vw, vh } = getViewMetrics();
       const pos = getCanvasCoords(event.clientX, event.clientY);
       state.mouse.x = Math.max(0, Math.min(vw - 1, pos.x));
-      state.mouse.y = Math.max(0, Math.min(vh - 1, pos.y));
+      const cameraY = getGameCameraOffsetY();
+      state.mouse.y = Math.max(cameraY, Math.min(cameraY + vh - 1, pos.y));
       state.mouse.active = true;
       state.player.facing = pos.x >= state.player.x + 8 ? 1 : -1;
       playerPrimaryAction();
@@ -693,7 +695,8 @@
       const { vw, vh } = getViewMetrics();
       const pos = getCanvasCoords(e.clientX, e.clientY);
       state.mouse.x = Math.max(0, Math.min(vw - 1, pos.x));
-      state.mouse.y = Math.max(0, Math.min(vh - 1, pos.y));
+      const cameraY = getGameCameraOffsetY();
+      state.mouse.y = Math.max(cameraY, Math.min(cameraY + vh - 1, pos.y));
       state.mouse.active = true;
 
       if (e.button === 0) {
