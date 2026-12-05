@@ -283,6 +283,22 @@
           <li style="color:#949ba4;">Zatím jsi nic neprozradil/a</li>
         </ul>
       </div>
+
+      <section class="group-members-panel" id="groupMembersPanel" aria-label="Členové skupinového chatu" style="display:none;">
+        <div class="group-members-heading"><span>ČLENOVÉ SKUPINY</span><strong>3</strong></div>
+        <div class="group-member-item">
+          <div class="avatar shadow-avatar" style="background:#e74c3c;">SK<span class="status-dot status-online"></span></div>
+          <div><strong>ShadowKing</strong><span>Online</span></div>
+        </div>
+        <div class="group-member-item">
+          <div class="avatar" style="background:#f0b232;">MG<span class="status-dot status-online"></span></div>
+          <div><strong>Marek_GamingCZ</strong><span>Online</span></div>
+        </div>
+        <div class="group-member-item">
+          <div class="avatar" style="background:#5865f2;">TY<span class="status-dot status-online"></span></div>
+          <div><strong id="groupPlayerName">Hrac_CZ</strong><span>Ty</span></div>
+        </div>
+      </section>
     </div>
 
     <!-- MOBILNI SPODNI PREPINAC PANELU -->
@@ -299,6 +315,16 @@
       </button>
     </nav>
   </div>
+
+  <aside class="server-ping-notification" id="serverPingNotification" role="status" aria-live="polite" hidden>
+    <div class="server-ping-icon" aria-hidden="true">!</div>
+    <div class="server-ping-content">
+      <strong>Ping ze serveru Terraria CZ/SK</strong>
+      <span id="serverPingMessage"></span>
+    </div>
+    <button class="server-ping-open" id="serverPingOpen" type="button">Zobrazit</button>
+    <button class="server-ping-close" id="serverPingClose" type="button" aria-label="Zavřít upozornění">×</button>
+  </aside>
 
   <!-- MODAL: OSINT ANALYZA FOTKY -->
   <div class="modal-backdrop" id="osintModal">
@@ -370,15 +396,15 @@
       </div>
 
       <div class="end-view-tabs three-tabs no-print" role="tablist" aria-label="Přepínač zobrazení výsledku">
-        <button class="end-tab-btn active" id="tabCertView" type="button" role="tab" aria-selected="true">
+        <button class="end-tab-btn active" id="tabCertView" type="button" role="tab" aria-selected="true" disabled>
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg>
           <span>Kyber-průkaz</span>
         </button>
-        <button class="end-tab-btn dossier-tab" id="tabDossierView" type="button" role="tab" aria-selected="false">
+        <button class="end-tab-btn dossier-tab" id="tabDossierView" type="button" role="tab" aria-selected="false" disabled>
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           <span>Jak tě vidí útočník</span>
         </button>
-        <button class="end-tab-btn whatif-tab" id="tabWhatIfView" type="button" role="tab" aria-selected="false">
+        <button class="end-tab-btn whatif-tab" id="tabWhatIfView" type="button" role="tab" aria-selected="false" disabled>
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
           <span>Co kdyby…</span>
         </button>
@@ -391,8 +417,7 @@
             <strong style="color:#57f287; font-size:16px;" id="certScore">Skóre: 100 %</strong>
           </div>
 
-          <label style="font-size:12px; color:#b5bac1;">Jméno / Přezdívka držitele:</label>
-          <input type="text" class="cert-input" id="certNameInput" value="Hrac_CZ" />
+          <div class="certificate-owner">Držitel: <strong id="certPlayerName">Hrac_CZ</strong></div>
 
           <div id="radarChart" class="radar-chart-wrap"></div>
 

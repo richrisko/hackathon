@@ -280,6 +280,64 @@
   border-radius: 8px;
 }
 
+.group-members-panel {
+  margin: 12px;
+  padding: 14px 12px;
+  border: 1px solid #35373c;
+  border-radius: 8px;
+  background: #111214;
+}
+
+.group-members-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.group-members-heading strong {
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #232428;
+  color: var(--text-normal);
+  font-size: 10px;
+}
+
+.group-member-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 4px;
+  border-radius: 6px;
+}
+
+.group-member-item + .group-member-item {
+  margin-top: 3px;
+}
+
+.group-member-item > div:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.group-member-item strong {
+  overflow: hidden;
+  color: var(--text-normal);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-member-item span:not(.status-dot) {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
 .profile-card h3 {
   font-size: 16px;
   color: #fff;

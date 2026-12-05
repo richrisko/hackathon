@@ -8,11 +8,11 @@
 </head>
 <body>
   <div class="topbar">
-    <div id="hud-stats">Odehrané hry: 0 | Stav: Lobby</div>
     <button class="fullscreen-btn" id="fullscreen-toggle" type="button" aria-label="Zapnout celou obrazovku" title="Zapnout celou obrazovku">
       <span aria-hidden="true">⛶</span><span class="fullscreen-label">Celá obrazovka</span>
     </button>
   </div>
+  <button class="tutorial-help-btn" id="tutorial-help" type="button" aria-label="Nápověda (pozastaví hru)" title="Nápověda · pozastaví hru" hidden>?</button>
 
   <div class="orientation-gate" role="alert" aria-live="assertive">
     <div class="orientation-gate-card">
@@ -30,8 +30,6 @@
     <small>BEDWARS 1v1</small>
   </button>
 
-  <aside class="mission-hud" id="mission-hud" aria-live="polite"></aside>
-
   <canvas id="screen" width="1920" height="1080"></canvas>
 
   <div class="hotbar" id="hotbar"></div>
@@ -46,24 +44,24 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="tutorial-modal">
-    <section class="tutorial-box" aria-labelledby="tutorial-title">
-      <h2 class="tutorial-title" id="tutorial-title">Rychlý návod · BedWars 1v1</h2>
+  <div class="modal-backdrop" id="tutorial-modal" aria-hidden="true">
+    <section class="tutorial-box" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-pause-note">
+      <h2 class="tutorial-title" id="tutorial-title">Jak hrát BedWars</h2>
+      <p class="tutorial-pause-note" id="tutorial-pause-note">Hra je pozastavená. Až dočteš, klepni na Pokračovat.</p>
       <div class="tutorial-step">
         <strong>1. Pohyb</strong>
-        <span>Klávesnice: A/D a W nebo mezerník. Mobil: šipky a tlačítko Skok.</span>
+        <span>Na mobilu použij šipky a Skok. Na počítači A/D a W nebo mezerník.</span>
       </div>
       <div class="tutorial-step">
-        <strong>2. Bojuj</strong>
-        <span>Vyber meč [1] a přibliž se. Klikni nebo stiskni F/Akce. Vlnu [2] použij na most, nůžky [3] ničí vlnu a postel.</span>
+        <strong>2. Bojuj a stav</strong>
+        <span>Meč [1] nebo Akce = útok. Vlna [2] = most. Nůžky [3] ničí vlnu a postel.</span>
       </div>
       <div class="tutorial-step">
-        <strong>3. Vyhraj</strong>
-        <span>Znič červenou postel, pak poraz soupeře. Chraň modrou postel – dokud stojí, můžeš se vrátit. Sleduj stav postelí a HP nad hráči.</span>
+        <strong>3. Vyhraj kolo</strong>
+        <span>Znič červenou postel, pak soupeře. Chraň modrou — dokud stojí, můžeš se vrátit do hry.</span>
       </div>
       <div class="tutorial-actions">
-        <button class="choice-btn" id="tutorial-back" type="button">Zpět</button>
-        <button class="play-confirm" id="tutorial-start" type="button" disabled>POČKEJ 3 S...</button>
+        <button class="play-confirm" id="tutorial-resume" type="button">Pokračovat ve hře</button>
       </div>
     </section>
   </div>

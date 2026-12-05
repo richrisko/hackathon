@@ -400,13 +400,15 @@
       state.woolBlocks = [];
       state.particles = [];
 
+      const attackerMatch = (state.gamesPlayed + 1) % 2 === 0;
       const [enemyName] = pickDistinctNames(1, [state.currentBot]);
       state.currentBot = enemyName;
       state.player = { x: 64, y: 266, vx: 0, vy: 0, facing: 1, grounded: true, isMoving: false, hp: 20, maxHp: 20, attackCooldown: 0, swingTimer: 0, hurtTimer: 0, respawning: false, respawnMs: 0, eliminated: false };
       state.enemies = [createBot(enemyName, 540, 266, "red", 540, 266)];
-      addLog(`BedWars 1v1: Ty vs ${enemyName}! Start za 3...`, "msg-sys");
 
-      assignBotFightingStyles(state.enemies);
+      assignBotFightingStyles(state.enemies, attackerMatch);
+      const attackerNotice = attackerMatch ? " Pozor: je to silnější útočník!" : "";
+      addLog(`BedWars 1v1: Ty vs ${enemyName}!${attackerNotice} Start za 3...`, "msg-sys");
       renderHotbar();
       updateHud();
     }

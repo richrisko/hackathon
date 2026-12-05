@@ -294,6 +294,7 @@ function serveStatic(request, response, pathname) {
     '.css': 'text/css; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
     '.png': 'image/png',
+    '.ogg': 'audio/ogg',
     '.svg': 'image/svg+xml'
   };
   response.writeHead(200, {

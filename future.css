@@ -462,7 +462,8 @@ body.in-menu #studentApp {
   cursor: pointer;
   transition: .16s ease;
 }
-.end-tab-btn:hover { color: #f2f3f5; background: rgba(255,255,255,0.04); }
+.end-tab-btn:hover:not(:disabled) { color: #f2f3f5; background: rgba(255,255,255,0.04); }
+.end-tab-btn:disabled { cursor: default; opacity: .78; }
 .end-tab-btn.active {
   background: #313338;
   border-color: #4f5bd5;
@@ -477,6 +478,16 @@ body.in-menu #studentApp {
   background: #282315;
   border-color: #f0b232;
   color: #fcd34d;
+}
+
+.certificate-owner {
+  margin: 8px 0 4px;
+  color: #b5bac1;
+  font-size: 12px;
+}
+
+.certificate-owner strong {
+  color: #fff;
 }
 
 /* SIMULATOR „CO KDYBY…“ */

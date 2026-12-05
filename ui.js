@@ -163,43 +163,12 @@
       return "BEDWARS 1v1";
     }
 
-    function updateMissionGuide() {
-      if (state.mode !== "match") return;
-
-      const guideKey = "bedwars-1v1";
-      if (missionHudEl.dataset.guide === guideKey) return;
-
-      const lines = [
-        "<strong>1. Co dělat?</strong> Znič červenou postel a poraz soupeře.",
-        "<strong>2. Proč?</strong> Živá postel umožňuje soupeři vrátit se do hry. Znič ji, aby už neměl další životy.",
-        "<strong>3. Jak poznat pokrok?</strong> Sleduj stav postelí a HP nad hráči. Chraň modrou postel – umožňuje ti vrátit se do hry."
-      ];
-
-      missionHudEl.innerHTML = lines.map(line => `<div class="mission-line">${line}</div>`).join("");
-      missionHudEl.dataset.guide = guideKey;
-    }
-
     function updateHud() {
       touchControlsEl.classList.toggle("active", state.mode === "match" || (state.mode === "lobby" && isMobileDevice()));
       document.body.classList.toggle("game-playing", state.mode === "match");
       document.body.classList.toggle("in-lobby", state.mode === "lobby");
       document.body.classList.toggle("game-locked", state.externalInviteStarted);
-      updateMissionGuide();
-      let label = "Lobby";
-      if (state.mode === "searching") {
-        label = `Hledám hráče (${getModeLabel()})...`;
-      } else if (state.mode === "countdown") {
-        label = `${getModeLabel()} – Start za ${state.countdownValue}s`;
-      } else if (state.mode === "match") {
-        const oppLabel = state.enemies.map(e => e.name).join(" & ");
-        label = `${getModeLabel()} | Čas: ${formatTime(state.matchSecondsLeft)} | Soupeř: ${oppLabel}`;
-      } else if (state.mode === "round_over") {
-        label = `Konec kola – ${state.roundResult.title}`;
-      } else if (state.mode === "chat") {
-        label = `Chat s ${state.chatBot}`;
-      }
-      document.getElementById("hud-stats").textContent =
-        `Odehrané hry: ${state.gamesPlayed} | Stav: ${label}`;
+      tutorialHelpButton.hidden = state.mode !== "match";
     }
 
     function pickDistinctNames(count, exclude = []) {
@@ -276,7 +245,7 @@
           {
             label: "gg dik",
             reply: "gg dik",
-            botReaction: "gg! chodis jeste na zakladku nebo uz na stredni? hrajes casto?"
+            botReaction: "gg! btw hrajes casto?"
           },
           {
             label: "kdo si?",
@@ -415,12 +384,10 @@
       redirectArea.appendChild(a);
     }
 
-    const tutorialStartButton = document.getElementById("tutorial-start");
-    const tutorialCompletionKey = "bedwars-tutorial-completed";
+    const tutorialHelpButton = document.getElementById("tutorial-help");
+    const tutorialResumeButton = document.getElementById("tutorial-resume");
     const externalInviteSessionKey = "bedwars-external-invite-started";
     const externalInviteBotSessionKey = "bedwars-external-invite-bot";
-    let tutorialCompleted = false;
-    let tutorialCountdown = null;
     try {
       state.externalInviteStarted = window.sessionStorage.getItem(externalInviteSessionKey) === "true";
       if (state.externalInviteStarted) {
@@ -428,12 +395,6 @@
       }
     } catch (error) {
       addLog("Prohlížeč nepovolil uložit stav chatového scénáře; obnovení stránky může vrátit lobby.", "msg-sys");
-    }
-
-    try {
-      tutorialCompleted = window.localStorage.getItem(tutorialCompletionKey) === "true";
-    } catch (error) {
-      addLog("Prohlížeč nepovolil uložit stav návodu; po obnovení stránky se může zobrazit znovu.", "msg-sys");
     }
 
     function lockGameAfterExternalInvite(botName) {
@@ -448,54 +409,31 @@
     }
 
     function closeTutorial() {
-      if (tutorialCountdown !== null) {
-        clearInterval(tutorialCountdown);
-        tutorialCountdown = null;
-      }
-      tutorialStartButton.disabled = true;
-      tutorialStartButton.textContent = "POČKEJ 3 S...";
+      if (!modal.classList.contains("open")) return;
       modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      state.keys = {};
+      state.mouse.active = false;
+      tutorialHelpButton.focus();
     }
 
     function openTutorial() {
-      closeTutorial();
+      state.keys = {};
+      state.mouse.active = false;
       modal.classList.add("open");
-      let secondsLeft = 3;
-      tutorialStartButton.textContent = `POČKEJ ${secondsLeft} S...`;
-      tutorialCountdown = setInterval(() => {
-        secondsLeft -= 1;
-        if (secondsLeft === 0) {
-          clearInterval(tutorialCountdown);
-          tutorialCountdown = null;
-          tutorialStartButton.disabled = false;
-          tutorialStartButton.textContent = "ROZUMÍM – HRÁT";
-          return;
-        }
-        tutorialStartButton.textContent = `POČKEJ ${secondsLeft} S...`;
-      }, 1000);
+      modal.setAttribute("aria-hidden", "false");
+      tutorialResumeButton.focus();
     }
 
     function handlePlay() {
       if (state.externalInviteStarted || requiresLandscape()) return;
       unlockGameAudio();
-      if (tutorialCompleted) {
-        queueMatch();
-      } else {
-        openTutorial();
-      }
+      queueMatch();
     }
 
     document.getElementById("play-button").addEventListener("click", handlePlay);
-    document.getElementById("tutorial-back").addEventListener("click", closeTutorial);
-    tutorialStartButton.addEventListener("click", () => {
-      tutorialCompleted = true;
-      try {
-        window.localStorage.setItem(tutorialCompletionKey, "true");
-      } catch (error) {
-        addLog("Návod byl dokončen, ale prohlížeč ho neuložil; po obnovení stránky se může zobrazit znovu.", "msg-sys");
-      }
-      queueMatch();
-    });
+    tutorialHelpButton.addEventListener("click", openTutorial);
+    tutorialResumeButton.addEventListener("click", closeTutorial);
 
     function updateFullscreenButton() {
       const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);

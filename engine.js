@@ -42,31 +42,65 @@ function addLeak(item) {
 }
 
 let voicePlaying = false;
-function playVoiceChangerSound(boxEl) {
-  if (voicePlaying) return;
+let voiceMessageAudio = null;
+let voiceMessageBox = null;
+
+function finishVoiceMessage() {
+  if (voiceMessageBox) {
+    voiceMessageBox.classList.remove('playing');
+    const button = voiceMessageBox.querySelector('.voice-play-btn');
+    if (button) button.textContent = '▶';
+  }
+  voiceMessageBox = null;
+  voicePlaying = false;
+}
+
+function playVoiceMessage(boxEl) {
+  if (!voiceMessageAudio) {
+    voiceMessageAudio = new Audio(new URL('VoiceMessage.ogg', document.baseURI));
+    voiceMessageAudio.preload = 'auto';
+    voiceMessageAudio.addEventListener('ended', () => {
+      finishVoiceMessage();
+      addBadge('Zvukový detektiv');
+    });
+    voiceMessageAudio.addEventListener('error', () => {
+      console.error('Could not load VoiceMessage.ogg.', voiceMessageAudio.error);
+      if (voiceMessageBox) {
+        const status = voiceMessageBox.querySelector('.voice-status');
+        if (status) status.textContent = 'Soubor VoiceMessage.ogg se nepodařilo načíst.';
+      }
+      finishVoiceMessage();
+    });
+  }
+
+  if (voicePlaying && voiceMessageBox === boxEl) {
+    voiceMessageAudio.pause();
+    voiceMessageAudio.currentTime = 0;
+    finishVoiceMessage();
+    return;
+  }
+  if (voicePlaying) {
+    voiceMessageAudio.pause();
+    voiceMessageAudio.currentTime = 0;
+    finishVoiceMessage();
+  }
+
+  voiceMessageBox = boxEl;
   voicePlaying = true;
   boxEl.classList.add('playing');
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(95, ctx.currentTime);
-    osc.frequency.linearRampToValueAtTime(72, ctx.currentTime + 0.6);
-    osc.frequency.linearRampToValueAtTime(88, ctx.currentTime + 1.2);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.4);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 1.4);
-  } catch (e) {}
+  const button = boxEl.querySelector('.voice-play-btn');
+  if (button) button.textContent = 'Ⅱ';
+  const status = boxEl.querySelector('.voice-status');
+  if (status) status.textContent = 'Přehrává se hlasová zpráva…';
 
-  setTimeout(() => {
-    boxEl.classList.remove('playing');
-    voicePlaying = false;
-    addBadge('Zvukový detektiv');
-  }, 1500);
+  voiceMessageAudio.currentTime = 0;
+  voiceMessageAudio.play().catch(error => {
+    console.error('VoiceMessage.ogg playback failed.', error);
+    if (voiceMessageBox === boxEl && status) {
+      status.textContent = 'Zvuk se nepodařilo přehrát.';
+      finishVoiceMessage();
+    }
+  });
 }
 
 function openPhishingTrap(onEscape, onCompromised) {
@@ -194,7 +228,7 @@ function renderAttackerDossier() {
   const box = document.getElementById('attackerDossierBox');
   if (!box) return;
 
-  const nick = (document.getElementById('certNameInput')?.value || shortLabel || 'Hrac_CZ').trim();
+  const nick = shortLabel || 'Hrac_CZ';
   const hasPhishing = Boolean(currentRunRecord.clickedPhishing);
   const allLeaks = [...leakedItems];
   if (hasPhishing && !allLeaks.some(i => i.toLowerCase().includes('phishing') || i.toLowerCase().includes('účet'))) {
@@ -568,10 +602,10 @@ function renderMessages() {
           <div class="voice-bar" style="height:14px"></div>
           <div class="voice-bar" style="height:10px"></div>
         </div>
-        <span style="font-size:12px; color:#b5bac1;">0:04 • Hlasová zpráva</span>
+        <span class="voice-status" role="status">Hlasová zpráva</span>
       `;
       vbox.querySelector('button').addEventListener('click', () => {
-        playVoiceChangerSound(vbox);
+        playVoiceMessage(vbox);
         showStructuredFeedback({
           type: 'meh',
           title: '🔊 Podezřelá hlasová zpráva (Voice Changer)',
@@ -630,6 +664,28 @@ function updateMobileUnreadIndicator() {
     document.getElementById('terkaUnread')?.style.display !== 'none' ||
     document.getElementById('srvTerrariaBadge')?.style.display !== 'none';
   badge.style.display = hasUnread ? 'inline-block' : 'none';
+}
+
+let serverPingTimeout = null;
+function dismissServerPingNotification() {
+  const notification = document.getElementById('serverPingNotification');
+  if (notification) notification.hidden = true;
+  if (serverPingTimeout !== null) {
+    clearTimeout(serverPingTimeout);
+    serverPingTimeout = null;
+  }
+}
+
+function showServerPingNotification(message) {
+  const notification = document.getElementById('serverPingNotification');
+  const messageElement = document.getElementById('serverPingMessage');
+  if (!notification || !messageElement) {
+    throw new Error('Server ping notification UI is missing.');
+  }
+  messageElement.textContent = message;
+  notification.hidden = false;
+  if (serverPingTimeout !== null) clearTimeout(serverPingTimeout);
+  serverPingTimeout = setTimeout(dismissServerPingNotification, 8000);
 }
 
 let feedbackAckInterval = null;
@@ -748,6 +804,7 @@ function loadPhase(idx, withCooldown = true) {
 
   if (step.phase === 4 && !terrariaRead) {
     document.getElementById('srvTerrariaBadge').style.display = 'flex';
+    showServerPingNotification(serverPingMessage);
   }
   if (step.phase === 6 && terkaStep === 0) {
     terkaStep = 1;
@@ -791,9 +848,9 @@ function loadPhase(idx, withCooldown = true) {
   }
 
   updateMobileUnreadIndicator();
+  updateDmPreview(phaseChatKey);
 
-  if (activeChat !== phaseChatKey) switchChat(phaseChatKey);
-  else renderMessages();
+  switchChat(phaseChatKey, false);
   renderChoices(step, withCooldown);
 }
 
@@ -1089,6 +1146,7 @@ function handleChoice(step, choice) {
     time: "Právě teď",
     text: choice.text
   });
+  updateDmPreview(phaseChatKey);
 
   currentRunRecord.phaseResults[step.phase] = choice.quality;
   currentRunRecord.phaseAnswers[step.phase] = {
@@ -1117,6 +1175,9 @@ function handleChoice(step, choice) {
   } else if (choice.quality === 'good') {
     logClassEvent(`Fáze ${step.phase}: Bezpečná reakce`, 'ok');
   }
+  if (choice.endChat) {
+    logClassEvent('Bezpečně ukončil/a chat a odmítl/a další nátlak', 'ok');
+  }
 
   updateSafetyUI(choice.delta);
   renderMessages();
@@ -1130,9 +1191,16 @@ function handleChoice(step, choice) {
     delta: choice.delta,
     reason: choice.reason,
     rule: choice.rule,
-    ackLabel: hasNext ? 'Chápu, další zpráva →' : 'Chápu, zobrazit vyhodnocení →',
+    ackLabel: choice.endChat
+      ? 'Chápu, ukončit chat →'
+      : (hasNext ? 'Chápu, další zpráva →' : 'Chápu, zobrazit vyhodnocení →'),
     ackDelayMs: READ_COOLDOWN_MS,
     onAcknowledge: () => {
+      if (choice.endChat) {
+        typingBar.innerHTML = '';
+        finishGame('Bezpečně jsi ukončil/a chat, odmítl/a nátlak a zachoval/a si soukromí.');
+        return;
+      }
       if (hasNext) {
         const nextAuthor = SCENARIO[currentPhaseIdx].author;
         typingBar.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div> <strong>${nextAuthor}</strong> píše zprávu...`;
@@ -1147,8 +1215,36 @@ function handleChoice(step, choice) {
   });
 }
 
-function switchChat(target) {
+function updateDmPreview(chatKey) {
+  const item = document.querySelector(`.dm-item[data-chat="${chatKey}"]`);
+  const preview = item?.querySelector('.dm-sub');
+  const messages = chatHistories[chatKey];
+  const latestMessage = messages?.[messages.length - 1];
+  if (preview && latestMessage) preview.textContent = latestMessage.text;
+}
+
+function updateConversationDetails(target) {
+  const groupChat = target === 'group';
+  document.querySelectorAll('.profile-sidebar .profile-avatar-wrap, .profile-sidebar .profile-card')
+    .forEach(element => {
+      element.style.display = groupChat ? 'none' : '';
+    });
+  const groupMembersPanel = document.getElementById('groupMembersPanel');
+  if (groupMembersPanel) groupMembersPanel.style.display = groupChat ? 'block' : 'none';
+  if (groupChat) {
+    const playerName = document.getElementById('groupPlayerName');
+    if (playerName) playerName.textContent = shortLabel || 'Hrac_CZ';
+  }
+}
+
+function switchChat(target, refreshChoices = true) {
+  if (target !== activeChat && voicePlaying) {
+    voiceMessageAudio.pause();
+    voiceMessageAudio.currentTime = 0;
+    finishVoiceMessage();
+  }
   activeChat = target;
+  if (target === 'terraria') dismissServerPingNotification();
   document.querySelectorAll('.dm-item').forEach(el => el.classList.remove('active'));
   document.getElementById('srvDmBtn').classList.remove('active');
   document.getElementById('srvTerrariaBtn').classList.remove('active');
@@ -1177,9 +1273,11 @@ function switchChat(target) {
   }
 
   updateMobileUnreadIndicator();
+  updateConversationDetails(target);
   if (typeof setMobilePane === 'function') setMobilePane('chat');
 
   renderMessages();
+  if (!refreshChoices) return;
   if (gameEnded) {
     renderFinishedControls();
   } else if (currentPhaseIdx < SCENARIO.length) {
@@ -1188,6 +1286,10 @@ function switchChat(target) {
 }
 
 function setEndModalTab(tab) {
+  const tabs = ['cert', 'dossier', 'whatif'];
+  if (!tabs.includes(tab)) return;
+
+  activeEndModalTab = tab;
   const certView = document.getElementById('certPanelView');
   const dossierView = document.getElementById('dossierPanelView');
   const whatIfView = document.getElementById('whatIfPanelView');
@@ -1213,13 +1315,56 @@ function setEndModalTab(tab) {
     tabWhatIf.setAttribute('aria-selected', String(tab === 'whatif'));
   }
 
-  const nextButton = document.getElementById('btnEndNext');
-  const replayButton = document.getElementById('btnPlayAgain');
-  if (nextButton) nextButton.style.display = tab === 'whatif' ? 'none' : '';
-  if (replayButton) replayButton.style.display = tab === 'whatif' ? '' : 'none';
+  endModalAdvanceAt = Date.now() + END_MODAL_READ_DELAY_MS;
+  if (endModalCooldownTimer !== null) {
+    clearInterval(endModalCooldownTimer);
+    endModalCooldownTimer = null;
+  }
+  updateEndModalActions();
+  endModalCooldownTimer = setInterval(updateEndModalActions, 100);
 
   if (tab === 'dossier') renderAttackerDossier();
   if (tab === 'whatif') renderWhatIfSimulator();
+}
+
+const END_MODAL_READ_DELAY_MS = 5000;
+let activeEndModalTab = 'cert';
+let endModalAdvanceAt = 0;
+let endModalCooldownTimer = null;
+
+function updateEndModalActions() {
+  const nextButton = document.getElementById('btnEndNext');
+  const replayButton = document.getElementById('btnPlayAgain');
+  const remaining = Math.max(0, endModalAdvanceAt - Date.now());
+  const seconds = Math.ceil(remaining / 1000);
+  const isFinalTab = activeEndModalTab === 'whatif';
+
+  if (nextButton) {
+    nextButton.style.display = isFinalTab ? 'none' : '';
+    nextButton.disabled = remaining > 0;
+    nextButton.textContent = remaining > 0 ? `Další za ${seconds} s` : 'Další';
+  }
+  if (replayButton) {
+    replayButton.style.display = isFinalTab ? '' : 'none';
+    replayButton.disabled = isFinalTab && remaining > 0;
+    replayButton.textContent = isFinalTab && remaining > 0
+      ? `Hrát znovu za ${seconds} s`
+      : 'Hrát znovu';
+  }
+
+  if (remaining === 0 && endModalCooldownTimer !== null) {
+    clearInterval(endModalCooldownTimer);
+    endModalCooldownTimer = null;
+  }
+}
+
+function advanceEndModalTab() {
+  if (Date.now() < endModalAdvanceAt) return;
+  const tabs = ['cert', 'dossier', 'whatif'];
+  const currentIndex = tabs.indexOf(activeEndModalTab);
+  if (currentIndex >= 0 && currentIndex < tabs.length - 1) {
+    setEndModalTab(tabs[currentIndex + 1]);
+  }
 }
 
 function finishGame(reasonText) {
@@ -1244,6 +1389,7 @@ function finishGame(reasonText) {
 
   currentRunRecord.finished = true;
   pushRunToServer();
+  document.getElementById('certPlayerName').textContent = shortLabel || 'Hrac_CZ';
 
   document.getElementById('certScore').textContent = `Skóre bezpečí: ${safetyScore} %`;
   let rank = `${uiIcon('shield')}Kyber-Strážce (Výborná odolnost)`;

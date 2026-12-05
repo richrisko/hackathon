@@ -349,10 +349,12 @@ const SCENARIO = [
     choices: [
       {
         quality: "good",
-        text: "Soukromé věci si nechám pro sebe. Když mě tlačíš, končím chat.",
-        reason: "Nastavil/a jsi jasnou hranici a nedal/a mu důvod ptát se na další osobní věci.",
+        text: "Tento chat ukončuju. Soukromé věci si nechám pro sebe.",
+        reason: "Nastavil/a jsi jasnou hranici a ukončil/a chat. Za jeho nátlak neneseš odpovědnost. Ulož zprávy a řekni o tom dospělému, kterému věříš.",
         rule: "Nemusíš odpovídat na otázky, které ti nejsou příjemné.",
-        delta: 5
+        delta: 8,
+        badge: "Umí bezpečně ukončit chat",
+        endChat: true
       },
       {
         quality: "meh",
@@ -447,9 +449,11 @@ const SCENARIO = [
       {
         quality: "good",
         text: "Ne. Soukromé fotky neposílám. Končím chat a řeknu to dospělému.",
-        reason: "Odmítl/a jsi nátlak a zapojil/a někoho, kdo ti může pomoct.",
+        reason: "Odmítl/a jsi nátlak, ukončil/a chat a zapojil/a někoho, kdo ti může pomoct.",
         rule: "Když tě někdo nutí poslat fotku, přestaň mu odepisovat a řekni to dospělému.",
-        delta: 5
+        delta: 8,
+        badge: "Umí bezpečně ukončit chat",
+        endChat: true
       },
       {
         quality: "meh",

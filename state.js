@@ -11,6 +11,8 @@ let gameStarted = false;
 let gameEnded = false;
 let endReasonSummary = '';
 let kubaHelped = false;
+let kubaStep = 0;
+let terkaStep = 0;
 let terkaRead = false;
 let terrariaRead = false;
 let privacySaved = false;
@@ -113,6 +115,8 @@ function renderFinishedControls() {
   });
 }
 
+const serverPingMessage = '⚠️ VAROVÁNÍ PRO VŠECHNY HRÁČE: Na serveru se pohybují podvodné účty (např. ShadowKing), které lákají mladší hráče na Discord pod záminkou rozdávání itemů a Discord Nitra. Nikam jim neposílejte fotky ani osobní údaje!';
+
 const chatHistories = {
   shadow: [],
   group: [],
@@ -137,7 +141,7 @@ const chatHistories = {
       author: "Admin_Petr [MOD]",
       type: "friend",
       time: "Dnes 15:02",
-      text: "⚠️ VAROVÁNÍ PRO VŠECHNY HRÁČE: Na serveru se pohybují podvodné účty (např. ShadowKing), které lákají mladší hráče na Discord pod záminkou rozdávání itemů a Discord Nitra. Nikam jim neposílejte fotky ani osobní údaje!"
+      text: serverPingMessage
     }
   ]
 };

@@ -648,14 +648,19 @@
       }
     }
 
+    const SIMULATION_STEP_MS = 1000 / 60;
+    let accumulatedSimulationTime = 0;
     let lastFrameTime = performance.now();
     let lastCanvasMode = state.mode;
     function loop(now) {
       const rawDt = now - lastFrameTime;
       lastFrameTime = now;
-      const dt = Math.min(50, Math.max(0, rawDt));
+      accumulatedSimulationTime += Math.min(50, Math.max(0, rawDt));
 
-      update(dt);
+      while (accumulatedSimulationTime >= SIMULATION_STEP_MS) {
+        update(SIMULATION_STEP_MS);
+        accumulatedSimulationTime -= SIMULATION_STEP_MS;
+      }
       if (state.mode !== lastCanvasMode) {
         resizeGameCanvas();
         lastCanvasMode = state.mode;

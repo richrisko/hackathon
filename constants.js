@@ -187,7 +187,6 @@ const DISCORD_REDIRECT_URL = "discord.html";
     const redirectArea = document.getElementById("redirect-area");
     const modal = document.getElementById("tutorial-modal");
     const touchControlsEl = document.getElementById("touch-controls");
-    const missionHudEl = document.getElementById("mission-hud");
     const bedBreakBannerEl = document.getElementById("bed-break-banner");
     const bedBreakSubtitleEl = document.getElementById("bed-break-subtitle");
     const fullscreenButton = document.getElementById("fullscreen-toggle");

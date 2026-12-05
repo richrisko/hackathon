@@ -84,21 +84,12 @@ document.getElementById('btnPlayAgain').addEventListener('click', () => {
   location.reload();
 });
 
-document.getElementById('tabCertView').addEventListener('click', () => setEndModalTab('cert'));
-document.getElementById('tabDossierView').addEventListener('click', () => setEndModalTab('dossier'));
-document.getElementById('tabWhatIfView').addEventListener('click', () => setEndModalTab('whatif'));
-document.getElementById('btnEndNext').addEventListener('click', () => {
-  if (document.getElementById('tabCertView').classList.contains('active')) {
-    setEndModalTab('dossier');
-  } else if (document.getElementById('tabDossierView').classList.contains('active')) {
-    setEndModalTab('whatif');
-  }
+document.getElementById('btnEndNext').addEventListener('click', advanceEndModalTab);
+document.getElementById('serverPingOpen').addEventListener('click', () => {
+  dismissServerPingNotification();
+  switchChat('terraria');
 });
-document.getElementById('certNameInput').addEventListener('input', () => {
-  if (document.getElementById('dossierPanelView').style.display !== 'none') {
-    renderAttackerDossier();
-  }
-});
+document.getElementById('serverPingClose').addEventListener('click', dismissServerPingNotification);
 
 function setMobilePane(pane) {
   const app = document.getElementById('studentApp');
