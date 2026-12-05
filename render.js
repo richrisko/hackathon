@@ -87,13 +87,14 @@
       const { vw, vh, scale } = getViewMetrics();
       const pixelScaleX = canvas.width / vw;
       const pixelScaleY = canvas.height / vh;
+      const camera = worldSpace ? getGameCamera() : { x: 0, y: 0, zoom: 1 };
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.font = `${bold ? "700 " : "600 "}${size * pixelScaleX / scale}px "Segoe UI", system-ui, sans-serif`;
+      ctx.font = `${bold ? "700 " : "600 "}${size * pixelScaleX * camera.zoom / scale}px "Segoe UI", system-ui, sans-serif`;
       ctx.textAlign = align;
       ctx.textBaseline = "alphabetic";
-      const px = Math.round(vx * pixelScaleX);
-      const py = Math.round((vy - (worldSpace ? getGameCameraOffsetY() : 0)) * pixelScaleY);
+      const px = Math.round((vx - camera.x) * camera.zoom * pixelScaleX);
+      const py = Math.round((vy - camera.y) * camera.zoom * pixelScaleY);
       if (shadow) {
         ctx.fillStyle = "rgba(7, 10, 18, 0.9)";
         ctx.fillText(text, px + 2, py + 2);
@@ -258,7 +259,9 @@
       }
 
       ctx.save();
-      ctx.translate(0, -getGameCameraOffsetY());
+      const camera = getGameCamera();
+      ctx.scale(camera.zoom, camera.zoom);
+      ctx.translate(-camera.x, -camera.y);
       drawCachedLayer("bedwarsPlatforms", vw, 360, layerCtx => {
         BEDWARS_ISLANDS.forEach(isl => {
           const topType = isl.kind === "mid" ? "stoneBlock" : "grassBlock";
@@ -472,11 +475,13 @@
       if (state.mode !== "match" || state.player.respawning) return;
       const { vw, vh } = getViewMetrics();
       const activeAction = getCurrentSlots()[state.selectedSlot]?.action;
-      const cameraY = getGameCameraOffsetY();
+      const camera = getGameCamera();
+      const viewRight = camera.x + vw / camera.zoom;
+      const viewBottom = camera.y + vh / camera.zoom;
 
       if (activeAction === "wool") {
         const { gx, gy, valid } = getTargetWoolCell();
-        if (gx < 0 || gx > vw - 16 || gy < Math.max(32, cameraY) || gy > cameraY + vh - 16) return;
+        if (gx < camera.x || gx > viewRight - 16 || gy < Math.max(32, camera.y) || gy > viewBottom - 16) return;
 
         ctx.save();
         ctx.fillStyle = valid ? "rgba(82, 209, 124, 0.28)" : "rgba(255, 77, 109, 0.28)";
@@ -498,7 +503,7 @@
         const target = getTargetShearsTarget();
         if (!target) return;
         const { x, y, valid, kind } = target;
-        if (x < 0 || x > vw - 16 || y < Math.max(32, cameraY) || y > cameraY + vh - 16) return;
+        if (x < camera.x || x > viewRight - 16 || y < Math.max(32, camera.y) || y > viewBottom - 16) return;
 
         ctx.save();
         if (kind === "invalid" || !valid) {
@@ -550,7 +555,9 @@
       }
 
       ctx.save();
-      ctx.translate(0, -getGameCameraOffsetY());
+      const camera = getGameCamera();
+      ctx.scale(camera.zoom, camera.zoom);
+      ctx.translate(-camera.x, -camera.y);
 
       if (state.mode === "match" || state.mode === "countdown" || state.mode === "round_over") {
         state.woolBlocks.forEach(b => {

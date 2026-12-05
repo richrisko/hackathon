@@ -743,6 +743,17 @@ body.game-playing .mission-hud {
       }
     }
 
+    @media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (max-width: 760px) {
+      .hotbar {
+        flex-direction: row;
+      }
+      .slot {
+        width: 52px;
+        height: 44px;
+        font-size: 9px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .chat-panel {
         transition: none;

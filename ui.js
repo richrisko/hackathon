@@ -654,15 +654,19 @@
       }
       const x = ((clientX - rect.left - offsetX) / drawW) * vw;
       const y = ((clientY - rect.top - offsetY) / drawH) * vh;
-      return { x, y: y + getGameCameraOffsetY() };
+      const camera = getGameCamera();
+      return {
+        x: x / camera.zoom + camera.x,
+        y: y / camera.zoom + camera.y
+      };
     }
 
     window.addEventListener("mousemove", e => {
       const { vw, vh } = getViewMetrics();
       const pos = getCanvasCoords(e.clientX, e.clientY);
-      state.mouse.x = Math.max(0, Math.min(vw - 1, pos.x));
-      const cameraY = getGameCameraOffsetY();
-      state.mouse.y = Math.max(cameraY, Math.min(cameraY + vh - 1, pos.y));
+      const camera = getGameCamera();
+      state.mouse.x = Math.max(camera.x, Math.min(camera.x + vw / camera.zoom - 1, pos.x));
+      state.mouse.y = Math.max(camera.y, Math.min(camera.y + vh / camera.zoom - 1, pos.y));
       state.mouse.active = true;
     });
 
@@ -672,9 +676,9 @@
       event.preventDefault();
       const { vw, vh } = getViewMetrics();
       const pos = getCanvasCoords(event.clientX, event.clientY);
-      state.mouse.x = Math.max(0, Math.min(vw - 1, pos.x));
-      const cameraY = getGameCameraOffsetY();
-      state.mouse.y = Math.max(cameraY, Math.min(cameraY + vh - 1, pos.y));
+      const camera = getGameCamera();
+      state.mouse.x = Math.max(camera.x, Math.min(camera.x + vw / camera.zoom - 1, pos.x));
+      state.mouse.y = Math.max(camera.y, Math.min(camera.y + vh / camera.zoom - 1, pos.y));
       state.mouse.active = true;
       state.player.facing = pos.x >= state.player.x + 8 ? 1 : -1;
       playerPrimaryAction();
@@ -694,9 +698,9 @@
 
       const { vw, vh } = getViewMetrics();
       const pos = getCanvasCoords(e.clientX, e.clientY);
-      state.mouse.x = Math.max(0, Math.min(vw - 1, pos.x));
-      const cameraY = getGameCameraOffsetY();
-      state.mouse.y = Math.max(cameraY, Math.min(cameraY + vh - 1, pos.y));
+      const camera = getGameCamera();
+      state.mouse.x = Math.max(camera.x, Math.min(camera.x + vw / camera.zoom - 1, pos.x));
+      state.mouse.y = Math.max(camera.y, Math.min(camera.y + vh / camera.zoom - 1, pos.y));
       state.mouse.active = true;
 
       if (e.button === 0) {
