@@ -319,14 +319,7 @@
 
       const x = Math.round(ent.x);
       const y = Math.round(ent.y + bobY);
-      const mobileModelScale = isMobileDevice() &&
-        (state.mode === "match" || state.mode === "countdown")
-        ? 1.6
-        : 1;
       ctx.save();
-      ctx.translate(x + 8, y + 11);
-      ctx.scale(mobileModelScale, mobileModelScale);
-      ctx.translate(-x - 8, -y - 11);
       const hitFlash = ent.hurtTimer > 0;
       const flip = ent.facing < 0;
       const dir = flip ? -1 : 1;
