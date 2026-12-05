@@ -152,12 +152,6 @@ const DISCORD_REDIRECT_URL = "discord.html";
       return window.innerWidth <= 760 || Boolean(coarsePointerQuery && coarsePointerQuery.matches);
     }
 
-    function getBedwarsSceneScale() {
-      return isMobileDevice() && (state.mode === "countdown" || state.mode === "match")
-        ? 0.82
-        : 1;
-    }
-
     const hotbarEl = document.getElementById("hotbar");
     const chatLog = document.getElementById("chat-log");
     const choicesEl = document.getElementById("choices");

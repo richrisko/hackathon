@@ -15,8 +15,12 @@ const LOGIN_ATTEMPTS = new Map();
 
 loadEnvFile();
 
-const adminUsername = process.env.ADMIN_USERNAME || 'presenter';
-const adminPassword = process.env.ADMIN_PASSWORD || '67';
+const adminUsername = process.env.ADMIN_USERNAME;
+const adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminUsername || !adminPassword) {
+  console.error('ADMIN_USERNAME and ADMIN_PASSWORD must be set.');
+  process.exit(1);
+}
 
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || '0.0.0.0';

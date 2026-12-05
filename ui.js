@@ -652,13 +652,9 @@
         offsetX = 0;
         offsetY = (rect.height - drawH) / 2;
       }
-      const sceneScale = getBedwarsSceneScale();
       const x = ((clientX - rect.left - offsetX) / drawW) * vw;
       const y = ((clientY - rect.top - offsetY) / drawH) * vh;
-      return {
-        x: (x - vw / 2) / sceneScale + vw / 2,
-        y: (y - vh / 2) / sceneScale + vh / 2
-      };
+      return { x, y };
     }
 
     window.addEventListener("mousemove", e => {

@@ -91,11 +91,8 @@
       ctx.font = `${bold ? "700 " : "600 "}${size * pixelScaleX / scale}px "Segoe UI", system-ui, sans-serif`;
       ctx.textAlign = align;
       ctx.textBaseline = "alphabetic";
-      const sceneScale = getBedwarsSceneScale();
-      const sceneX = (vx - vw / 2) * sceneScale + vw / 2;
-      const sceneY = (vy - vh / 2) * sceneScale + vh / 2;
-      const px = Math.round(sceneX * pixelScaleX);
-      const py = Math.round(sceneY * pixelScaleY);
+      const px = Math.round(vx * pixelScaleX);
+      const py = Math.round(vy * pixelScaleY);
       if (shadow) {
         ctx.fillStyle = "rgba(7, 10, 18, 0.9)";
         ctx.fillText(text, px + 2, py + 2);
@@ -538,11 +535,6 @@
       ctx.save();
       ctx.scale(canvas.width / vw, canvas.height / vh);
       ctx.imageSmoothingEnabled = false;
-      const sceneScale = getBedwarsSceneScale();
-      if (sceneScale < 1) {
-        ctx.translate(vw * (1 - sceneScale) / 2, vh * (1 - sceneScale) / 2);
-        ctx.scale(sceneScale, sceneScale);
-      }
 
       if (state.mode === "lobby" || state.mode === "searching" || state.mode === "chat") {
         drawLobbyDecor(time);

@@ -7,8 +7,8 @@ services:
     startCommand: node start.js
     envVars:
       - key: ADMIN_USERNAME
-        value: presenter
+        sync: false
       - key: ADMIN_PASSWORD
-        value: "67"
+        sync: false
       - key: NODE_ENV
         value: production
