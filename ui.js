@@ -107,7 +107,7 @@
 
     function renderHotbar() {
       const slots = getCurrentSlots();
-      if (slots.length === 0) {
+      if (state.mode !== "match" || slots.length === 0) {
         hotbarEl.style.display = "none";
         touchControlsEl.classList.toggle("active", state.mode === "lobby" && isMobileDevice());
         return;

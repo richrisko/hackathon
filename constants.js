@@ -93,6 +93,7 @@ const DISCORD_REDIRECT_URL = "discord.html";
       searchMs: 0,
       countdownMs: 0,
       countdownValue: 0,
+      cameraIntroStartedAt: 0,
       matchElapsedMs: 0,
       matchSecondsLeft: MAX_MATCH_SECONDS,
       roundOverMs: 0,
@@ -156,16 +157,27 @@ const DISCORD_REDIRECT_URL = "discord.html";
       const inGame = state.mode === "countdown" || state.mode === "match" || state.mode === "round_over";
       const mobileLandscape = isMobileDevice() &&
         window.matchMedia("(orientation: landscape)").matches;
-      if (!inGame || !mobileLandscape) return { x: 0, y: 0, zoom: 1 };
+      if (!inGame || !mobileLandscape || state.mode === "countdown") {
+        return { x: 0, y: 0, zoom: 1 };
+      }
 
-      const zoom = 1.35;
+      const targetZoom = 1.7;
+      const introProgress = state.mode === "match" && state.cameraIntroStartedAt
+        ? Math.max(0, Math.min(1, (performance.now() - state.cameraIntroStartedAt) / 1200))
+        : 1;
+      const easedProgress = 1 - Math.pow(1 - introProgress, 3);
+      const zoom = 1 + (targetZoom - 1) * easedProgress;
       const { vw, vh } = getViewMetrics();
       const worldWidth = 640;
       const worldHeight = 360;
       const viewWidth = vw / zoom;
       const viewHeight = vh / zoom;
-      const x = Math.max(0, Math.min(worldWidth - viewWidth, state.player.x + 8 - viewWidth / 2));
-      const y = Math.max(0, Math.min(worldHeight - viewHeight, state.player.y + 11 - viewHeight / 2));
+      const targetX = state.player.x + 8 - viewWidth / 2;
+      const minX = Math.min(0, targetX * easedProgress);
+      const x = Math.max(minX, Math.min(worldWidth - viewWidth, targetX));
+      const targetY = state.player.y + 11 - viewHeight / 2;
+      const maxY = worldHeight - viewHeight / 2;
+      const y = Math.max(0, Math.min(maxY, targetY * easedProgress));
       return { x, y, zoom };
     }
 

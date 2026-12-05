@@ -413,8 +413,10 @@
 
     function startLiveMatch() {
       state.mode = "match";
+      state.cameraIntroStartedAt = performance.now();
       state.matchSecondsLeft = MAX_MATCH_SECONDS;
       state.matchElapsedMs = 0;
+      renderHotbar();
       updateHud();
 
       addLog(`[${getModeLabel()}] CÍL: Znič červenou postel, potom poraz soupeře. Chraň modrou postel – umožňuje respawn.`, "msg-sys");
