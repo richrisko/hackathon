@@ -105,6 +105,10 @@
       renderHotbar();
     }
 
+    document.addEventListener("dblclick", event => {
+      event.preventDefault();
+    }, { capture: true, passive: false });
+
     function renderHotbar() {
       const slots = getCurrentSlots();
       if (state.mode !== "match" || slots.length === 0) {
