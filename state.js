@@ -93,10 +93,22 @@ function startChoiceCooldown(durationMs = READ_COOLDOWN_MS) {
   }, 100);
 }
 
+// Bezpečné zastavení počítadla čtení – použije se, kdykoli se
+// hráč už rozhodl a další uzamykání by ho jen matlo.
+function stopChoiceCooldown() {
+  if (cooldownInterval) {
+    clearInterval(cooldownInterval);
+    cooldownInterval = null;
+  }
+  isLockedByCooldown = false;
+  const pill = document.getElementById('cooldownBadge');
+  const bar = document.getElementById('cooldownBarFill');
+  if (pill) pill.style.display = 'none';
+  if (bar) bar.style.width = '0%';
+}
+
 function renderFinishedControls() {
-  clearInterval(cooldownInterval);
-  document.getElementById('cooldownBadge').style.display = 'none';
-  document.getElementById('cooldownBarFill').style.width = '0%';
+  stopChoiceCooldown();
   document.getElementById('choicesPromptText').textContent = 'Simulace byla ukončena.';
 
   choicesGrid.innerHTML = `

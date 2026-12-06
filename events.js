@@ -159,10 +159,24 @@ function isTouchMobileDevice() {
   return Boolean(coarse || smallScreen);
 }
 
+// Orientace podle FYZICKÉHO obrazovky, ne podle velikosti okna.
+// Měkká klávesnice zmenšuje window.innerHeight – starý test
+// (width > height) to pak přehlídal za „šířku“ a vyjela brána
+// „Otoč telefon“ uprostřed psaní.
+function isPhoneLandscape() {
+  const longEdge = Math.max(screen.width, screen.height);
+  if (longEdge > 0) return window.innerWidth >= longEdge * 0.75;
+  // Záloha, kdyby screen hlášel 0 (velmi vzácné)
+  return window.innerWidth > window.innerHeight * 1.2;
+}
+
 function updatePortraitGate() {
-  const landscape = window.innerWidth > window.innerHeight;
+  // Když je fokus ve výchozích poli, klávesnice je otevřená a
+  // brána by jen překážela – nikdy se ukázat nedá.
+  const active = document.activeElement;
+  const typing = Boolean(active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'));
   document.body.classList.toggle('chat-needs-portrait',
-    isTouchMobileDevice() && landscape && window.innerWidth <= 1000);
+    isTouchMobileDevice() && isPhoneLandscape() && window.innerWidth <= 1000 && !typing);
 }
 
 let lastViewportW = window.innerWidth;
@@ -186,4 +200,8 @@ function handleViewportChange() {
 }
 window.addEventListener('resize', handleViewportChange);
 window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
+// Když se klávesnice zavře (fokus odejde z inputu), brána se musí
+// okamžitě přehodnotit – resize na to nemusí vždy stačit.
+window.addEventListener('focusout', updatePortraitGate);
+window.addEventListener('blur', updatePortraitGate);
 updatePortraitGate();

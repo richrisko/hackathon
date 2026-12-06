@@ -363,6 +363,7 @@ body.chat-needs-portrait .orientation-gate-chat { display: flex; }
 .embed-desc { color: #b5bac1; }
 .voice-box { border: 1px solid #404249; background: #2b2d31; }
 .feedback-banner { border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+.fb-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
 .feedback-banner.good { background: #202c27; border-color: #2d5940; border-left-color: #23a55a; color: #dbdee1; }
 .feedback-banner.meh { background: #30291c; border-color: #594626; border-left-color: #f0b232; color: #f2f3f5; }
 .feedback-banner.bad { background: #321f21; border-color: #603538; border-left-color: #f23f43; color: #f2f3f5; }
@@ -1240,8 +1241,19 @@ button:focus-visible, a:focus-visible, .dm-item:focus-visible, .server-icon:focu
   .feedback-banner {
     margin: 6px 10px;
     padding: 10px 12px;
-    max-height: 28dvh;
+    max-height: 42dvh;
     overflow-y: auto;
+  }
+  /* Tlačítko „Počkej…“ / „Chápu“ musí být vždy vidět –
+     jinak vypadá appa zamrzlá, když se dole počítá. */
+  .feedback-banner .fb-actions {
+    position: sticky;
+    bottom: 0;
+    margin-top: 10px;
+    padding-top: 8px;
+    background: inherit;
+    display: flex;
+    justify-content: flex-end;
   }
   .choice-btn {
     min-height: 46px;

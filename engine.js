@@ -814,7 +814,7 @@ function showStructuredFeedback({
     </div>
     <div class="fb-reason">${reason}</div>
     ${rule ? `<div class="fb-rule">${uiIcon('lightbulb')}<span><strong>Zlaté pravidlo:</strong> ${rule}</span></div>` : ''}
-    <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+    <div class="fb-actions">
       <button type="button" class="embed-btn" id="btnFeedbackAck" ${isAckDelayed ? 'disabled' : ''}>
         ${isAckDelayed ? `Počkej ${Math.ceil(ackDelayMs / 1000)} s…` : acknowledgeLabel}
       </button>
@@ -1240,6 +1240,10 @@ function handleChoice(step, choice) {
   if (gameEnded || isLockedByCooldown || isSubmittingChoice) return;
   isSubmittingChoice = true;
 
+  // Hráč už volí – počítadlo „Přečti si zprávu“ přestat,
+  // aby nešlo vedle sebe dvakrát totéž („3s“ vedle „Počkej 3 s“).
+  stopChoiceCooldown();
+
   choicesGrid.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
 
   chatHistories[phaseChatKey].push({
@@ -1307,7 +1311,17 @@ function handleChoice(step, choice) {
         const nextAuthor = SCENARIO[currentPhaseIdx].author;
         typingBar.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div> <strong>${nextAuthor}</strong> píše zprávu...`;
         nextPhaseTimeout = setTimeout(() => {
-          loadPhase(currentPhaseIdx, true);
+          try {
+            loadPhase(currentPhaseIdx, true);
+          } catch (error) {
+            // Žádná chyba nesmí nechat appu viset – vrátíme
+            // volitelné tlačítko zpět do fungujícího stavu.
+            console.error('Přechod do další fáze selhal:', error);
+            isSubmittingChoice = false;
+            if (!gameEnded && currentPhaseIdx < SCENARIO.length) {
+              renderChoices(SCENARIO[currentPhaseIdx], true);
+            }
+          }
         }, 700);
       } else {
         typingBar.innerHTML = '';
@@ -1418,8 +1432,9 @@ function sendFriendMessage() {
 
 function switchChat(target, refreshChoices = true) {
   if (target !== activeChat && voicePlaying) {
-    voiceMessageAudio.pause();
-    voiceMessageAudio.currentTime = 0;
+    // finishVoiceMessage() bezpečně zastaví i syntetizovanou ukázku
+    // (když VoiceMessage.ogg chybí, je voiceMessageAudio = null a
+    // volání .pause() na nil by celou událost přerušilo).
     finishVoiceMessage();
   }
   activeChat = target;
