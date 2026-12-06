@@ -133,3 +133,57 @@ document.addEventListener('keydown', event => {
 });
 // Simulace se spouští hned po otevření stránky (uvodní menu už není).
 startSimulation();
+
+// =========================================================
+// VLASTNÍ ZPRÁVA KAMARÁDOVI: ODESLAT TLAČÍTKEM NEBO ENTEREM
+// =========================================================
+document.getElementById('friendComposerSend').addEventListener('click', sendFriendMessage);
+document.getElementById('friendComposerInput').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    sendFriendMessage();
+  }
+});
+
+// =========================================================
+// MOBILNÍ OTOČENÍ TELEFONU
+// 1) Brána „Otoč telefon na výšku“ – spolehlivě přes JS třídu,
+//    protože CSS media query na iOS občas zpozorňuje.
+// 2) Oprava iOS/Android: po otočení se fixed elementy (spodní
+//    navigace, notifikace) musí znovu ukotvit, jinak mohou
+//    blokovat klepání i scrollování.
+// =========================================================
+function isTouchMobileDevice() {
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const smallScreen = Math.min(screen.width, screen.height) <= 820;
+  return Boolean(coarse || smallScreen);
+}
+
+function updatePortraitGate() {
+  const landscape = window.innerWidth > window.innerHeight;
+  document.body.classList.toggle('chat-needs-portrait',
+    isTouchMobileDevice() && landscape && window.innerWidth <= 1000);
+}
+
+let lastViewportW = window.innerWidth;
+let lastViewportH = window.innerHeight;
+function handleViewportChange() {
+  updatePortraitGate();
+  if (window.innerWidth !== lastViewportW || window.innerHeight !== lastViewportH) {
+    lastViewportW = window.innerWidth;
+    lastViewportH = window.innerHeight;
+    // Krátké skrytí a vrátit = force reflow, aby se fixed prvky
+    // znovu ukotvily na nový rozměr (bez toho na iOS blokuji dotyk).
+    document.querySelectorAll('.mobile-bottom-nav, .server-ping-notification, .orientation-gate-chat')
+      .forEach(el => {
+        el.style.visibility = 'hidden';
+        void el.offsetHeight;
+        el.style.visibility = '';
+      });
+    window.scrollTo(0, 0);
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+  }
+}
+window.addEventListener('resize', handleViewportChange);
+window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
+updatePortraitGate();

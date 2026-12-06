@@ -604,6 +604,8 @@ function renderMessages() {
       </div>
     `;
 
+    if (m.type) row.classList.add('msg-' + m.type);
+
     const bodyEl = row.querySelector('.msg-body');
 
     if (m.embedType === 'setupPhoto') {
@@ -1337,6 +1339,83 @@ function updateConversationDetails(target) {
   }
 }
 
+// =========================================================
+// VLASTNÍ ZPRÁVA KAMARÁDOVI (KUBA / TERKA)
+// Hráč si může napsat kamarádovi vlastní zprávu; kamarád
+// odpoví jednou krátkou zprávou (systém není bodovaný).
+// =========================================================
+const FRIEND_AUTO_REPLIES = {
+  kuba: [
+    "Mám, díky, že ses ozval/a! 😄",
+    "Jasný, tak se pak uvidíme ve škole!",
+    "Haha jo! Hodně štěstí ve hře.",
+    "Skvělý nápad, jdu to zkusit!"
+  ],
+  terka: [
+    "Aha, díky za zprávu! 😊",
+    "Jasný, napíšu ti pak po škole.",
+    "Haha přesně! Taky na tebe myslím.",
+    "Díky, že jsi mi napsala/napsal!"
+  ]
+};
+let friendReplyIndex = { kuba: 0, terka: 0 };
+
+function updateFriendComposer() {
+  const composer = document.getElementById('friendComposer');
+  if (!composer) return;
+  const visible = !gameEnded && (activeChat === 'kuba' || activeChat === 'terka');
+  composer.hidden = !visible;
+  if (!visible) {
+    const input = document.getElementById('friendComposerInput');
+    if (input) input.blur();
+  }
+}
+
+function sendFriendMessage() {
+  if (gameEnded || (activeChat !== 'kuba' && activeChat !== 'terka')) return;
+  const input = document.getElementById('friendComposerInput');
+  if (!input) return;
+  const text = (input.value || '').trim();
+  if (!text) return;
+  if (isActionOnCooldown()) return;
+
+  const chatKey = activeChat;
+  const friendAuthor = chatKey === 'kuba' ? 'Kuba_CZ' : 'Terka2011';
+  const now = new Date();
+  const time = 'Dnes ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+  chatHistories[chatKey].push({
+    author: `${shortLabel || 'Hrac_CZ'} (Ty)`,
+    type: 'player',
+    time,
+    text
+  });
+  input.value = '';
+  logClassEvent(`Napsal/a vlastní zprávu kamarádovi (${chatKey === 'kuba' ? 'Kuba' : 'Terka'}): ${text.slice(0, 80)}`, 'info');
+
+  // Kamarád odpoví jednou krátkou zprávou, až se chvíli "psal"
+  setTimeout(() => {
+    if (gameEnded) return;
+    const pool = FRIEND_AUTO_REPLIES[chatKey];
+    const reply = pool[friendReplyIndex[chatKey] % pool.length];
+    friendReplyIndex[chatKey] += 1;
+    chatHistories[chatKey].push({
+      author: friendAuthor,
+      type: 'friend',
+      time: 'Právě teď',
+      text: reply
+    });
+    if (activeChat === chatKey) {
+      renderMessages();
+    } else {
+      document.getElementById(chatKey === 'kuba' ? 'kubaUnread' : 'terkaUnread').style.display = 'inline-block';
+      updateMobileUnreadIndicator();
+    }
+  }, 1100 + Math.random() * 900);
+
+  renderMessages();
+}
+
 function switchChat(target, refreshChoices = true) {
   if (target !== activeChat && voicePlaying) {
     voiceMessageAudio.pause();
@@ -1377,6 +1456,7 @@ function switchChat(target, refreshChoices = true) {
   if (typeof setMobilePane === 'function') setMobilePane('chat');
 
   renderMessages();
+  updateFriendComposer();
   if (!refreshChoices) return;
   if (gameEnded) {
     renderFinishedControls();
@@ -1486,6 +1566,7 @@ function finishGame(reasonText) {
   }
 
   renderFinishedControls();
+  updateFriendComposer();
 
   currentRunRecord.finished = true;
   pushRunToServer();

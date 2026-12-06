@@ -112,9 +112,9 @@ body.in-menu #studentApp {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(180deg); }
 }
-@media (orientation: landscape) and (pointer: coarse) and (max-width: 920px) {
-  .orientation-gate-chat { display: flex; }
-}
+/* Třída nastavuje JS (events.js) při načtení a při každé změně rozměru –
+   spolehlivější než media query, které na iOS občas zpozorňují. */
+body.chat-needs-portrait .orientation-gate-chat { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   .orientation-gate-chat .orientation-phone,
   .orientation-gate-chat .orientation-arrow {
@@ -1438,4 +1438,218 @@ button:focus-visible, a:focus-visible, .dm-item:focus-visible, .server-icon:focu
 }
 .mini-guide-btn:active {
   transform: scale(.94);
+}
+
+/* =========================================================
+   VIZUÁLNÍ OŽIVENÍ: POVRCHOVE GRAFITY, BARVY, SVÍTENÍ
+   ========================================================= */
+.chat-main {
+  background-color: var(--bg-primary);
+  background-image:
+    radial-gradient(90% 55% at 18% 0%, rgba(88, 101, 242, .09) 0%, transparent 60%),
+    radial-gradient(75% 50% at 92% 100%, rgba(35, 165, 90, .07) 0%, transparent 60%);
+  background-size: 180% 180%;
+  animation: chat-bg-drift 28s ease-in-out infinite alternate;
+}
+@keyframes chat-bg-drift {
+  from { background-position: 0% 0%, 100% 100%; }
+  to { background-position: 100% 100%, 0% 0%; }
+}
+
+.top-banner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  opacity: .8;
+  background: linear-gradient(90deg, transparent 0%, #5865f2 30%, #23a55a 70%, transparent 100%);
+  background-size: 200% 100%;
+  animation: banner-line 7s linear infinite;
+}
+@keyframes banner-line {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* Řádky zpráv mají jemný barevný nádech podle toho, kdo píše */
+.msg-row {
+  border-radius: 8px;
+  padding-left: 10px;
+  padding-right: 10px;
+  transition: background .15s ease;
+}
+@media (hover: hover) {
+  .msg-row:hover { background: rgba(255, 255, 255, .035); }
+}
+.msg-predator { background: linear-gradient(90deg, rgba(242, 63, 67, .08), transparent 75%); }
+.msg-accomplice { background: linear-gradient(90deg, rgba(240, 178, 50, .07), transparent 75%); }
+.msg-player { background: linear-gradient(90deg, rgba(88, 101, 242, .09), transparent 75%); }
+.msg-friend { background: linear-gradient(90deg, rgba(46, 204, 113, .07), transparent 75%); }
+
+/* Útočník má pulzující červený prsten – hrozba je vidět na první pohled */
+.shadow-avatar {
+  animation: threat-ring 2.8s ease-in-out infinite;
+}
+@keyframes threat-ring {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(231, 76, 60, .45), 0 0 10px rgba(231, 76, 60, .25); }
+  50% { box-shadow: 0 0 0 3px rgba(231, 76, 60, .75), 0 0 20px rgba(231, 76, 60, .5); }
+}
+
+.dm-item { border-left: 3px solid transparent; }
+.dm-item.active {
+  background: linear-gradient(90deg, rgba(88, 101, 242, .28), rgba(88, 101, 242, .07));
+  border-left-color: #5865f2;
+  box-shadow: inset 0 0 24px rgba(88, 101, 242, .1);
+}
+
+.welcome-card {
+  background: linear-gradient(180deg, rgba(88, 101, 242, .08), transparent 80%);
+  border-radius: 10px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.embed-btn {
+  background: linear-gradient(135deg, #2fbf68 0%, #1f9d55 100%);
+  box-shadow: 0 2px 12px rgba(35, 165, 90, .3);
+}
+@media (hover: hover) {
+  .embed-btn:hover:not(:disabled) {
+    box-shadow: 0 5px 18px rgba(35, 165, 90, .45);
+  }
+}
+.embed-btn.secondary {
+  background: linear-gradient(135deg, #4e5058, #3a3c42);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+}
+
+.safety-bar-fill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .05) 55%, rgba(0, 0, 0, .18) 100%);
+}
+
+.room-pill {
+  background: linear-gradient(90deg, rgba(88, 101, 242, .18), rgba(88, 101, 242, .05));
+}
+
+.phase-tag {
+  background: linear-gradient(90deg, rgba(88, 101, 242, .25), rgba(88, 101, 242, .08));
+  color: #c9cdff;
+}
+
+/* =========================================================
+   POLÍČKO NA VLASTNÍ ZPRÁVU KAMARÁDOVI (KUBA / TERKA)
+   ========================================================= */
+.friend-composer {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #1f2023;
+  animation: feedback-slide-in .3s var(--motion-spring) both;
+}
+.friend-composer[hidden] { display: none; }
+.friend-composer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #1e1f22;
+  border: 1px solid #404249;
+  border-radius: 8px;
+  padding: 0 12px;
+  min-height: 48px;
+  color: #f2f3f5;
+  /* 16px = iOS se při klepnutí nezvětší (auto-zoom) */
+  font-size: 16px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.friend-composer-input:focus {
+  outline: none;
+  border-color: #5865f2;
+  box-shadow: 0 0 0 3px rgba(88, 101, 242, .2);
+}
+.friend-composer-input::placeholder {
+  color: #6d7178;
+}
+.friend-composer-send {
+  min-height: 48px;
+  min-width: 112px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #5865f2, #4752c4);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(88, 101, 242, .35);
+  transition: transform .12s ease, box-shadow .2s ease;
+}
+@media (hover: hover) {
+  .friend-composer-send:hover {
+    box-shadow: 0 5px 18px rgba(88, 101, 242, .5);
+  }
+}
+.friend-composer-send:active {
+  transform: scale(.96);
+}
+
+/* =========================================================
+   MOBILNÍ POUŽITELNOST: VELKÉ TĚŽKO SEZNALEDNÉ CÍLE A PÍSMO
+   ========================================================= */
+@media (max-width: 920px) {
+  .choice-btn {
+    min-height: 56px;
+    font-size: 15.5px;
+    padding: 12px 14px;
+  }
+  #choicesPromptText {
+    font-size: 14.5px;
+  }
+  .mobile-nav-btn {
+    min-height: 54px;
+    font-size: 13.5px;
+    padding: 12px 8px;
+  }
+  .dm-item {
+    min-height: 58px;
+    min-width: 148px;
+  }
+  .dm-name {
+    font-size: 14px;
+    max-width: 132px;
+  }
+  .dm-sub {
+    display: block !important;
+    font-size: 11.5px;
+  }
+  .btn-block-user {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+  .embed-btn {
+    min-height: 48px;
+    font-size: 14px;
+    padding: 10px 16px;
+  }
+  .msg-text {
+    font-size: 15px;
+  }
+  .typing-bar {
+    font-size: 13px;
+  }
+  .messages-area {
+    max-height: 34dvh;
+  }
+  .choices-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .choices-grid {
+    max-height: none;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 }
