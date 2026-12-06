@@ -190,4 +190,6 @@ const DISCORD_REDIRECT_URL = "discord.html";
     const bedBreakBannerEl = document.getElementById("bed-break-banner");
     const bedBreakSubtitleEl = document.getElementById("bed-break-subtitle");
     const fullscreenButton = document.getElementById("fullscreen-toggle");
+    const lockCardEl = document.getElementById("game-lock-card");
+    const lockResumeButton = document.getElementById("lock-resume-chat");
 

@@ -20,9 +20,18 @@
         <span class="orientation-phone"></span>
         <span class="orientation-arrow">↻</span>
       </div>
-      <h1>Otoč telefon na šířku</h1>
-      <p>Hru můžeš spustit a hrát pouze ve vodorovné poloze.</p>
+      <h1>Otoč telefon na široko</h1>
+      <p>Hru hraješ ležmo. Otoč telefon a můžeš začít.</p>
     </div>
+  </div>
+
+  <div class="damage-flash" id="damage-flash" aria-hidden="true"></div>
+
+  <div class="game-lock-card" id="game-lock-card" role="alert" aria-hidden="true">
+    <div class="lock-icon" aria-hidden="true">🔒</div>
+    <strong>HRA JE UKONČENÁ</strong>
+    <p>Tahle partie je hotová. Pokračuj v chatu s hráčem a klikni na odkaz, který ti pošle. Nové kolo už spustit nejde – i kdybys stránku obnovil/a.</p>
+    <button class="play-confirm" id="lock-resume-chat" type="button">Pokračovat v chatu</button>
   </div>
 
   <button class="play-button" id="play-button" type="button" aria-label="Hrát BedWars 1v1">
@@ -47,18 +56,18 @@
   <div class="modal-backdrop" id="tutorial-modal" aria-hidden="true">
     <section class="tutorial-box" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-pause-note">
       <h2 class="tutorial-title" id="tutorial-title">Jak hrát BedWars</h2>
-      <p class="tutorial-pause-note" id="tutorial-pause-note">Hra je pozastavená. Až dočteš, klepni na Pokračovat.</p>
+      <p class="tutorial-pause-note" id="tutorial-pause-note">Hra čeká na tebe. Až přečteš, klepni na Pokračovat.</p>
       <div class="tutorial-step">
         <strong>1. Pohyb</strong>
-        <span>Na mobilu použij šipky a Skok. Na počítači A/D a W nebo mezerník.</span>
+        <span>Na telefonu: šipky ◀ ▶ a tlačítko Skok. Na počítači: klávesy A a D, skákáš W nebo mezerou.</span>
       </div>
       <div class="tutorial-step">
-        <strong>2. Bojuj a stav</strong>
-        <span>Meč [1] nebo Akce = útok. Vlna [2] = most. Nůžky [3] ničí vlnu a postel.</span>
+        <strong>2. Boj a stavění</strong>
+        <span>Mečem [1] (nebo tlačítkem Akce) útočíš. Vlnou [2] stavíš mosty. Nůžky [3] lámu vlnu i postel.</span>
       </div>
       <div class="tutorial-step">
         <strong>3. Vyhraj kolo</strong>
-        <span>Znič červenou postel, pak soupeře. Chraň modrou — dokud stojí, můžeš se vrátit do hry.</span>
+        <span>Znič červenou postel, potom poraz soupeře. Svou modrou postel chraň — dokud stojí, můžeš po pádu vstát.</span>
       </div>
       <div class="tutorial-actions">
         <button class="play-confirm" id="tutorial-resume" type="button">Pokračovat ve hře</button>

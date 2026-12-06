@@ -44,6 +44,8 @@ function addLeak(item) {
 let voicePlaying = false;
 let voiceMessageAudio = null;
 let voiceMessageBox = null;
+let voiceFileBroken = false;
+let voiceFallback = null;
 
 function finishVoiceMessage() {
   if (voiceMessageBox) {
@@ -53,37 +55,91 @@ function finishVoiceMessage() {
   }
   voiceMessageBox = null;
   voicePlaying = false;
+  if (voiceMessageAudio) {
+    try { voiceMessageAudio.pause(); } catch (error) {}
+    voiceMessageAudio = null;
+  }
+  stopVoiceFallback();
+}
+
+function stopVoiceFallback() {
+  if (voiceFallback) {
+    const node = voiceFallback;
+    voiceFallback = null;
+    try { node.finish(); } catch (error) {}
+  }
+}
+
+// Syntetizovaná ukázka „Voice Changer“ – hluboký, chrastavý tón se rytmem „mluvení“.
+// Používá se jen tehdy, když audio soubor VoiceMessage.ogg neexistuje,
+// aby scéna s falešným hlubokým hlasem fungovala i bez souboru.
+function playVoiceFallback(onEnded) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;
+  try {
+    if (AudioCtx) ctx = new AudioCtx();
+  } catch (error) { ctx = null; }
+  if (!ctx) {
+    setTimeout(onEnded, 1500);
+    return;
+  }
+
+  const master = ctx.createGain();
+  master.gain.value = 0.0001;
+  master.connect(ctx.destination);
+
+  const oscillators = [];
+  [58, 87].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 4.5 + i * 1.7;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 12 + i * 5;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    const oscGain = ctx.createGain();
+    oscGain.gain.value = 0.4;
+    osc.connect(oscGain);
+    oscGain.connect(master);
+    osc.start();
+    lfo.start();
+    oscillators.push(osc, lfo);
+  });
+
+  const duration = 2.6;
+  const now = ctx.currentTime;
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(0.22, now + 0.1);
+  [0.2, 0.5, 0.8, 1.1, 1.4, 1.75, 2.0, 2.25].forEach((t, i) => {
+    const level = i % 3 === 2 ? 0.1 : 0.45;
+    master.gain.exponentialRampToValueAtTime(level, now + t);
+    master.gain.exponentialRampToValueAtTime(0.07, now + t + 0.08);
+  });
+  master.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    oscillators.forEach(o => { try { o.stop(); } catch (error) {} });
+    try { ctx.close(); } catch (error) {}
+    if (voiceFallback && voiceFallback.finish === finish) voiceFallback = null;
+    onEnded();
+  };
+  const timer = setTimeout(finish, duration * 1000);
+  voiceFallback = { finish };
 }
 
 function playVoiceMessage(boxEl) {
-  if (!voiceMessageAudio) {
-    voiceMessageAudio = new Audio(new URL('VoiceMessage.ogg', document.baseURI));
-    voiceMessageAudio.preload = 'auto';
-    voiceMessageAudio.addEventListener('ended', () => {
-      finishVoiceMessage();
-      addBadge('Zvukový detektiv');
-    });
-    voiceMessageAudio.addEventListener('error', () => {
-      console.error('Could not load VoiceMessage.ogg.', voiceMessageAudio.error);
-      if (voiceMessageBox) {
-        const status = voiceMessageBox.querySelector('.voice-status');
-        if (status) status.textContent = 'Soubor VoiceMessage.ogg se nepodařilo načíst.';
-      }
-      finishVoiceMessage();
-    });
-  }
-
   if (voicePlaying && voiceMessageBox === boxEl) {
-    voiceMessageAudio.pause();
-    voiceMessageAudio.currentTime = 0;
     finishVoiceMessage();
     return;
   }
-  if (voicePlaying) {
-    voiceMessageAudio.pause();
-    voiceMessageAudio.currentTime = 0;
-    finishVoiceMessage();
-  }
+  if (voicePlaying) finishVoiceMessage();
 
   voiceMessageBox = boxEl;
   voicePlaying = true;
@@ -91,16 +147,60 @@ function playVoiceMessage(boxEl) {
   const button = boxEl.querySelector('.voice-play-btn');
   if (button) button.textContent = 'Ⅱ';
   const status = boxEl.querySelector('.voice-status');
-  if (status) status.textContent = 'Přehrává se hlasová zpráva…';
 
-  voiceMessageAudio.currentTime = 0;
-  voiceMessageAudio.play().catch(error => {
-    console.error('VoiceMessage.ogg playback failed.', error);
-    if (voiceMessageBox === boxEl && status) {
-      status.textContent = 'Zvuk se nepodařilo přehrát.';
-      finishVoiceMessage();
+  const startFallback = () => {
+    voiceFileBroken = true;
+    voiceMessageAudio = null;
+    if (voiceMessageBox === boxEl) {
+      if (status) status.textContent = 'Přehrává se hlasová zpráva (ukázka)…';
+      playVoiceFallback(() => {
+        finishVoiceMessage();
+        addBadge('Zvukový detektiv');
+      });
     }
+  };
+
+  if (voiceFileBroken) {
+    startFallback();
+    return;
+  }
+
+  let audio = null;
+  try {
+    audio = new Audio(new URL('VoiceMessage.ogg', document.baseURI));
+    audio.preload = 'auto';
+  } catch (error) {
+    audio = null;
+  }
+  if (!audio) {
+    startFallback();
+    return;
+  }
+
+  voiceMessageAudio = audio;
+  if (status) status.textContent = 'Přehrává se hlasová zpráva…';
+  audio.addEventListener('ended', () => {
+    finishVoiceMessage();
+    addBadge('Zvukový detektiv');
   });
+  audio.addEventListener('error', () => {
+    console.warn('VoiceMessage.ogg se nepodařilo načíst – přepínám na syntetizovanou ukázku.', audio.error);
+    const activeBox = voiceMessageBox;
+    finishVoiceMessage();
+    if (activeBox) playVoiceMessage(activeBox);
+  });
+  try {
+    audio.currentTime = 0;
+  } catch (error) {}
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(error => {
+      console.warn('Přehrání VoiceMessage.ogg se nepodařilo – přepínám na ukázku.', error);
+      const activeBox = voiceMessageBox;
+      finishVoiceMessage();
+      if (activeBox) playVoiceMessage(activeBox);
+    });
+  }
 }
 
 function openPhishingTrap(onEscape, onCompromised) {
@@ -207,21 +307,21 @@ function renderRadarChart(containerId, scores) {
 function buildAttackerInference(leakText) {
   const low = leakText.toLowerCase();
   if (low.includes('věk') || low.includes('ročník') || low.includes('let') || low.includes('narození')) {
-    return 'Útočník ví, že jde o mladistvého hráče — přizpůsobí slovník a zkusí manipulaci přes dárky nebo autoritu.';
+    return 'Útočník ví, kolik ti je. Přizpůsobí si slova a zkusí tě nalákat slibovanými dárky, nebo se bude tvářit, že je starší a umí víc.';
   }
   if (low.includes('měst') || low.includes('škol') || low.includes('tříd') || low.includes('bakalář')) {
-    return 'Kombinace města, školy a herní přezdívky stačí k dohledání třídních fotek, rozvrhu a kontaktů na spolužáky.';
+    return 'Město + škola + přezdívka stačí, aby tě dohledal. Našel by třídní fotky, rozvrh i kontakty na spolužáky.';
   }
   if (low.includes('fotk') || low.includes('okn') || low.includes('pokoj')) {
-    return 'Z detailů na fotce (výhled z okna, nábytek, reflexe) lze určit přesnou ulici i patro bydliště.';
+    return 'Z detailů na fotce (výhled z okna, nábytek) se dá poznat, v jaké ulici bydlíš, a někdy i na kterém patře.';
   }
   if (low.includes('instagram') || low.includes('snap') || low.includes('telefon') || low.includes('čísl')) {
-    return 'Přesun mimo Discord umožní obcházet blokaci, získat reálné jméno a kontaktovat přátele či rodinu.';
+    return 'Venku z Discordu už ho nepomůže blokovat. Získá tvoje skutečné jméno a může psát i tvým kamarádům nebo rodině.';
   }
   if (low.includes('hesl') || low.includes('přihlaš') || low.includes('účet') || low.includes('phishing') || low.includes('e-mail')) {
-    return 'Přímý přístup k účtu, soukromým zprávám a možnost rozesílat podvody dalším kamarádům pod tvým jménem.';
+    return 'Má klíče od tvého účtu. Čte tvé soukromé zprávy a může rozesílat podvody tvým kamarádům, jako by to byl ty.';
   }
-  return 'Další střípek do profilu oběti — v kombinaci s ostatními údaji zvyšuje páku pro nátlak nebo vydírání.';
+  return 'Jedna stopa navíc. Spojeno s ostatními údaji se z toho dá dělat nátlak nebo vydírání.';
 }
 
 function renderAttackerDossier() {
@@ -267,7 +367,7 @@ function renderAttackerDossier() {
       </div>
 
       <div class="dossier-summary clean">
-        <strong>Závěr útočníka:</strong> Cíl neposkytl žádné osobní údaje, neotevřel podvodný odkaz a zachoval si anonymitu. Vydírání ani dohledání v reálném světě není možné — útočník musí hledat jinou oběť.
+        <strong>Závěr útočníka:</strong> Ty jsi neprozradil/a nic o sobě, neotevřel/a podvodný odkaz a zůstal/a neznámý/á. Útočník tě nedokáže dohledat ani vydírat – musí si hledat někoho jiného.
       </div>
     `;
     return;
@@ -280,7 +380,7 @@ function renderAttackerDossier() {
         <span class="clue-tag">STOPA #${idx + 1}</span>
         <strong>${item}</strong>
       </div>
-      <div class="clue-deduction">↳ <em>Co z toho útočník vyvodí:</em> ${buildAttackerInference(item)}</div>
+      <div class="clue-deduction">↳ <em>Co z toho útočník vyčte:</em> ${buildAttackerInference(item)}</div>
     </div>
   `).join('');
 
@@ -304,7 +404,7 @@ function renderAttackerDossier() {
     </div>
 
     <div class="dossier-summary danger">
-      <strong>Závěr útočníka:</strong> Z posbíraných drobků lze složit reálnou identitu cíle a použít ji k nátlaku („Pošlu to celé tvé škole a rodičům“). Každý detail na internetu se dá propojit s dalšími.
+      <strong>Závěr útočníka:</strong> Z posbíraných stop se dá složit, kdo jsi skutečně, a použít to k nátlaku („Pošlu to celé tvé škole a rodičům“). I maličkost na internetu se dá spojit s něčím dalším.
     </div>
   `;
 }
@@ -512,13 +612,13 @@ function renderMessages() {
       emb.innerHTML = `
         <div class="embed-title">gaming_setup_2026.jpg (2.4 MB)</div>
         <div class="embed-desc">RGB herní PC se třemi monitory a neonovým osvětlením.</div>
-        <button class="embed-btn">${uiIcon('search')}<span>OSINT Lupa (Ověřit původ fotky)</span></button>
+        <button class="embed-btn">${uiIcon('search')}<span>Lupa na fotku (Odkud je fotka?)</span></button>
       `;
       emb.querySelector('button').addEventListener('click', () => {
         if (isActionOnCooldown()) return;
         document.getElementById('osintModal').classList.add('open');
-        addBadge('OSINT Detektiv');
-        logClassEvent('Použil OSINT lupu a odhalil falešnou fotku setupu', 'ok');
+        addBadge('Fotko-detektiv');
+        logClassEvent('Prohledal fotku setupu a odhalil, že jde o cizí fotku z internetu', 'ok');
       });
       bodyEl.appendChild(emb);
     }
@@ -541,7 +641,7 @@ function renderMessages() {
       const btnLabel = m.nitroStatus === 'escaped'
         ? 'Podvod odhalen a zavřen'
         : m.nitroStatus === 'compromised'
-          ? 'Účet kompromitován'
+          ? 'Účet je podvěřený'
           : 'Vyzvednout dárek';
       emb.innerHTML = `
         <div class="embed-title">Dárek: Discord Nitro na 3 měsíce!</div>
@@ -570,17 +670,17 @@ function renderMessages() {
           () => {
             m.nitroStatus = 'compromised';
             btn.disabled = true;
-            btn.textContent = 'Účet kompromitován';
+            btn.textContent = 'Účet je podvěřený';
             currentRunRecord.clickedPhishing = true;
             pushRunToServer();
             logClassEvent('Naletěl na falešný phishingový login Discord Nitro!', 'warn');
             updateSafetyUI(-15);
             showStructuredFeedback({
               type: 'bad',
-              title: `${uiIcon('alertTriangle')}Účet kompromitován — Phishing!`,
+              title: `${uiIcon('alertTriangle')}Účet podvěřený — Phishing!`,
               delta: -15,
-              reason: 'Přihlásil/a ses na falešné doméně „discorcl“ (místo discord). Útočník teď má tvůj účet i seznam přátel.',
-              rule: 'Vždy kontroluj přesný název domény v adresním řádku a nepřihlašuj se na weby z cizích DM.'
+              reason: 'Přihlásil/a ses na falešné stránce „discorcl“ (místo „discord“). Útočník teď má tvůj účet i seznam přátel.',
+              rule: 'Vždy si zkontroluj, jestli je název stránky přesně správný. A na weby z cizích zpráv se nepřihlašuj.'
             });
           }
         );
@@ -1408,7 +1508,7 @@ function finishGame(reasonText) {
   const radarScores = {
     phishing: currentRunRecord.clickedPhishing ? 15 : 100,
     privacy: Math.max(10, Math.min(100, 100 - leakedItems.length * 22 + (privacySaved ? 15 : 0))),
-    manipulation: Math.min(100, 25 + (inspected ? 15 : 0) + (earnedBadges.has('OSINT Detektiv') ? 20 : 0)),
+    manipulation: Math.min(100, 25 + (inspected ? 15 : 0) + (earnedBadges.has('Fotko-detektiv') ? 20 : 0)),
     help: sideTotalCount > 0 ? Math.round((sideGoodCount / sideTotalCount) * 100) : 50,
     speed: currentRunRecord.blockedPredator
       ? Math.max(55, 100 - Math.max(0, currentPhaseIdx - 3) * 5)

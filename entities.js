@@ -33,29 +33,28 @@
       }
     ];
 
-    function assignBotFightingStyles(bots, attackerMatch = false) {
-      if (attackerMatch && bots.length === 1) {
-        bots[0].combatStyle = BOT_FIGHTING_STYLES.find(style => style.id === "attacker");
-        state.lastBotStyleId = "attacker";
-        return;
-      }
+    // Postupná náročnost: každé kolo je silnější, už od prvního souboje.
+    const MATCH_DIFFICULTY = [
+      { styleId: "duelist", hitBonus: 0.04, cooldownBonus: -4, bedCooldownBonus: -4, moveBonus: 0.06 },
+      { styleId: "tactician", hitBonus: 0.02, cooldownBonus: -2, bedCooldownBonus: -2, moveBonus: 0 },
+      { styleId: "attacker", hitBonus: 0.02, cooldownBonus: -2, bedCooldownBonus: -4, moveBonus: 0.04 },
+      { styleId: "attacker", hitBonus: 0.04, cooldownBonus: -2, bedCooldownBonus: -4, moveBonus: 0.08 }
+    ];
 
-      let availableStyles = BOT_FIGHTING_STYLES.filter(style => style.id !== "attacker");
-      if (bots.length === 1 && state.lastBotStyleId) {
-        availableStyles = availableStyles.filter(style => style.id !== state.lastBotStyleId);
-      }
+    function assignBotFightingStyles(bots, matchNumber = 1) {
+      const step = MATCH_DIFFICULTY[Math.min(Math.max(1, matchNumber) - 1, MATCH_DIFFICULTY.length - 1)];
+      const base = BOT_FIGHTING_STYLES.find(style => style.id === step.styleId) || BOT_FIGHTING_STYLES[1];
 
       for (const bot of bots) {
-        if (availableStyles.length === 0) {
-          availableStyles = BOT_FIGHTING_STYLES.filter(style =>
-            !bots.some(other => other !== bot && other.combatStyle && other.combatStyle.id === style.id)
-          );
-        }
-        const styleIndex = Math.floor(Math.random() * availableStyles.length);
-        bot.combatStyle = availableStyles.splice(styleIndex, 1)[0];
+        bot.combatStyle = {
+          id: base.id,
+          label: base.label,
+          moveMultiplier: Math.min(1.4, base.moveMultiplier + step.moveBonus),
+          hitChance: Math.min(0.98, base.hitChance + step.hitBonus),
+          attackCooldown: Math.max(10, base.attackCooldown + step.cooldownBonus),
+          bedAttackCooldown: Math.max(20, base.bedAttackCooldown + step.bedCooldownBonus)
+        };
       }
-
-      if (bots.length > 0) state.lastBotStyleId = bots[0].combatStyle.id;
     }
 
     function hasGroundAt(worldX, worldY, tolerance = 8) {
@@ -206,7 +205,7 @@
           b.vx = 0;
           b.vy = 0;
           b.grounded = true;
-          addLog(`${b.name} se respawnul u své postele!`, "msg-sys");
+          addLog(`${b.name} vstal u své postele!`, "msg-sys");
         }
         return;
       }
@@ -227,21 +226,44 @@
         }
       }
 
-      let targetX = nearestOpp ? nearestOpp.x : (b.team === "red" ? BLUE_BED_POS.x : RED_BED_POS.x);
-      let targetY = nearestOpp ? nearestOpp.y : b.y;
+      const ownBedPosition = b.team === "red" ? RED_BED_POS : BLUE_BED_POS;
+      const ownBedAlive = b.team === "red" ? state.beds.redAlive : state.beds.blueAlive;
       const enemyBedAlive = b.team === "red" ? state.beds.blueAlive : state.beds.redAlive;
       const enemyBedPosition = b.team === "red" ? BLUE_BED_POS : RED_BED_POS;
 
-      if (enemyBedAlive) {
+      // Chová se chytře: hlídá vlastní postel, útočí na soupeře v dosahu a teprve pak na jeho postel.
+      const nearOwnBed = Boolean(nearestOpp) &&
+        Math.hypot((nearestOpp.x + 8) - (ownBedPosition.x + 8), (nearestOpp.y + 11) - (ownBedPosition.y + 8)) < 56;
+      const lowHp = b.hp <= 8 && ownBedAlive;
+
+      let targetX = nearestOpp ? nearestOpp.x : (b.team === "red" ? BLUE_BED_POS.x : RED_BED_POS.x);
+      let targetY = nearestOpp ? nearestOpp.y : b.y;
+
+      if (nearestOpp) {
+        // Sleduje i pohyb soupeře, ne jen jeho aktuální místo.
+        targetX += (nearestOpp.vx || 0) * 5;
+      }
+
+      if (enemyBedAlive && !nearOwnBed && !lowHp) {
         targetX = enemyBedPosition.x;
         targetY = enemyBedPosition.y - 22;
       }
 
       const diffToTarget = targetX - b.x;
-      const dir = Math.sign(diffToTarget || (b.team === "red" ? -1 : 1));
+      let dir = Math.sign(diffToTarget || (b.team === "red" ? -1 : 1));
       let moveDx = 0;
 
-      if (Math.abs(diffToTarget) > 16) {
+      // Při malých životech si drží odstup a láká soupeře na chybu.
+      const retreating = lowHp && Boolean(nearestOpp) && nearestDist < 70 && b.grounded && Math.random() < 0.4;
+      if (retreating) {
+        dir = -dir;
+      }
+
+      if (retreating) {
+        b.facing = dir;
+        const groundBehind = hasGroundAt(b.x + 8 + dir * 10, b.y + 22, 10);
+        moveDx = groundBehind ? dir * 1.25 : 0;
+      } else if (Math.abs(diffToTarget) > 16) {
         b.facing = dir;
         const feetY = b.y + 22;
         const aheadX = b.x + 8 + dir * 10;
@@ -331,13 +353,19 @@
 
       const enemyBedInRange = enemyBedAlive &&
         Math.hypot((b.x + 8) - (enemyBedPosition.x + 8), (b.y + 11) - (enemyBedPosition.y + 8)) < 34;
-      if (nearestOpp && !enemyBedInRange &&
-        Math.abs((nearestOpp.x + 8) - (b.x + 8)) < 26 &&
-        Math.abs((nearestOpp.y + 11) - (b.y + 11)) < 22 &&
-        b.attackCooldown === 0) {
+      // Bot cílí to, co je blíž: pokud je soupeř přímo před ním, útočí na něj, jinak na postel.
+      const playerInRange = Boolean(nearestOpp) &&
+        Math.abs((nearestOpp.x + 8) - (b.x + 8)) < 30 &&
+        Math.abs((nearestOpp.y + 11) - (b.y + 11)) < 26;
+      const playerCloserThanBed = playerInRange &&
+        (!enemyBedInRange ||
+          nearestDist < Math.hypot((b.x + 8) - (enemyBedPosition.x + 8), (b.y + 11) - (enemyBedPosition.y + 8)));
+      if (playerCloserThanBed && b.attackCooldown === 0) {
         b.attackCooldown = style.attackCooldown;
         b.swingTimer = 14;
-        if (Math.random() < style.hitChance) {
+        // Chytrý útočník trestá skoky: ve vzduchu se hůře vyhnebš.
+        const hitBonus = (nearestOpp === state.player && !state.player.grounded) ? 0.08 : 0;
+        if (Math.random() < Math.min(0.99, style.hitChance + hitBonus)) {
           const pushDir = (nearestOpp.x + 8) >= (b.x + 8) ? 1 : -1;
           const damage = style.id === "attacker" ? 3 : 2;
           nearestOpp.hp = Math.max(0, nearestOpp.hp - damage);
@@ -347,14 +375,13 @@
           nearestOpp.grounded = false;
           spawnParticles(nearestOpp.x + 8, nearestOpp.y + 10, b.team === "red" ? "#ff4d6d" : "#74d0ff", 6);
           if (nearestOpp === state.player) {
+            flashDamage();
             checkPlayerElimination();
           } else {
             checkBotElimination(nearestOpp);
           }
         }
-      }
-
-      if (enemyBedInRange && b.attackCooldown === 0) {
+      } else if (enemyBedInRange && b.attackCooldown === 0) {
         b.attackCooldown = style.bedAttackCooldown;
         b.swingTimer = 14;
         if (b.team === "red") {
@@ -368,7 +395,7 @@
 
       if (b.y > vh + 10) {
         b.hp = 0;
-        addLog(`${b.name} spadl do voidu!`, "msg-sys");
+        addLog(`${b.name} spadl z mostu!`, "msg-sys");
         checkBotElimination(b);
       }
     }
@@ -393,7 +420,7 @@
           if (state.countdownValue > 0) {
             state.countdownMs += 1000;
             updateHud();
-            addLog(`Začátek za ${state.countdownValue}...`, "msg-sys");
+            addLog(`Začínáme za ${state.countdownValue}...`, "msg-sys");
           } else {
             startLiveMatch();
           }
@@ -413,7 +440,7 @@
           updateHud();
           if (state.matchSecondsLeft <= 0) {
             let outcome = "timeout";
-            let title = "REMÍZA – ČAS VYPRŠEL";
+            let title = "REMÍZA – DOBA KONČI";
             if (state.beds.blueAlive && !state.beds.redAlive) {
               outcome = "win";
               title = "VYHRÁL JSI (1v1)!";
@@ -421,7 +448,7 @@
               outcome = "lose";
               title = `VYHRÁL ${state.currentBot}!`;
             }
-            endMatch(outcome, title, "Vypršel časový limit 2 minuty.");
+            endMatch(outcome, title, "Vypršely 2 minuty.");
             return;
           }
         }
@@ -442,7 +469,7 @@
           state.player.vx = 0;
           state.player.vy = 0;
           state.player.grounded = true;
-          addLog("Respawnul jsi u své postele!", "msg-sys");
+          addLog("Vstál jsi u své postele!", "msg-sys");
         }
       } else {
         let moveDx = 0;
@@ -461,7 +488,7 @@
         if (state.player.y > vh + 10) {
           if (state.mode === "match") {
             state.player.hp = 0;
-            addLog("Spadl jsi do voidu!", "msg-sys");
+            addLog("Spadl jsi z mostu!", "msg-sys");
             checkPlayerElimination();
           } else {
             resetPlayerToLobbyPos();

@@ -22,3 +22,7 @@ The server listens on `0.0.0.0:3000` by default. Change `PORT` or `HOST` in `.en
 Use a Node.js host with a persistent writable filesystem, configure the admin credentials as environment variables, and put the app behind an HTTPS reverse proxy. Set `NODE_ENV=production` when HTTPS is enabled so the admin session cookie is marked `Secure`. Keep the `data` directory on persistent storage when deploying updates.
 
 Each page load creates a separate anonymous simulation attempt. The presenter dashboard can review individual multiple-choice answers and aggregate outcomes after signing in. The app does not collect participant names, email addresses, or free-form answers.
+
+## BedWars game lock
+
+In `index.html`, once the in-game predator chat sends the external invite (the step that links to `discord.html`), the BedWars game is locked for the whole browser session: the player can no longer start a new round, even after a page refresh. The lock state lives in `sessionStorage`, so it survives refreshes but is per-tab — on a shared classroom device, closing the tab fully resets the game.

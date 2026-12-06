@@ -213,7 +213,7 @@
         state.player.swingTimer = 10;
         spawnParticles(gx + 8, gy + 8, "#ffffff", 6);
       } else {
-        addLog("Sem blok nelze položit (nesmí být ve vzduchu ani mimo dosah).", "msg-sys");
+        addLog("Tady se neposkytne – musíš být blíž a pod nohama být podlaha.", "msg-sys");
       }
     }
 
@@ -230,7 +230,7 @@
           damageRedBed(5);
           return;
         }
-        addLog("Nůžky mohou ničit pouze vlnu a postel v dosahu.", "msg-sys");
+        addLog("Nůžky lámu jen vlnu a postel, a musíš být blízko.", "msg-sys");
         return;
       }
 
@@ -251,7 +251,7 @@
       if (state.beds.redHp <= 0) {
         state.beds.redAlive = false;
         triggerBedBreakMoment("red");
-        addLog("ČERVENÁ POSTEL ZNIČENA! Soupeři se už nemůžou respawnovat!", "msg-sys");
+        addLog("ČERVENÁ POSTEL ZNIČENA! Soupeř už nemůže vstát!", "msg-sys");
       } else {
         addLog(`Zásah do červené postele! (${state.beds.redHp}/5)`, "msg-sys");
       }
@@ -264,7 +264,7 @@
       if (state.beds.blueHp <= 0) {
         state.beds.blueAlive = false;
         triggerBedBreakMoment("blue");
-        addLog(`POZOR! ${attackerName} zničil vaši modrou postel!`, "msg-sys");
+        addLog(`POZOR! ${attackerName} zničil tvou modrou postel!`, "msg-sys");
       }
     }
 
@@ -329,13 +329,13 @@
         bot.vx = 0;
         bot.vy = 0;
         bot.isMoving = false;
-        addLog(`${bot.name} byl vyřazen – respawn za 3 sekundy!`, "msg-sys");
+        addLog(`${bot.name} spadl – vstane za 3 sekundy!`, "msg-sys");
       } else {
         bot.eliminated = true;
-        addLog(`${bot.name} byl definitivně vyřazen!`, "msg-sys");
+        addLog(`${bot.name} je venku – už nevstane!`, "msg-sys");
         if (bot.team === "red" && state.enemies.every(e => e.eliminated)) {
           const winnerLabel = "VYHRÁL JSI (1v1)!";
-          endMatch("win", winnerLabel, "Všichni soupeři byli poraženi!");
+          endMatch("win", winnerLabel, "Soupeř je venku. Výhra!");
         }
       }
     }
@@ -350,7 +350,7 @@
         state.player.vx = 0;
         state.player.vy = 0;
         state.player.isMoving = false;
-        addLog("Padl jsi! Respawn za 3 sekundy...", "msg-sys");
+        addLog("Padl jsi! Vstaneš za 3 sekundy...", "msg-sys");
       } else {
         const winnerTitle = `VYHRÁL ${state.currentBot}!`;
         endMatch("lose", winnerTitle, "Byl jsi vyřazen ze hry.");
@@ -385,7 +385,7 @@
       redirectArea.innerHTML = "";
       renderHotbar();
       updateHud();
-      addLog(`[${getModeLabel()}] Hledám hráče...`, "msg-sys");
+      addLog(`[${getModeLabel()}] Hledám soupeře...`, "msg-sys");
     }
 
     function beginCountdown() {
@@ -400,17 +400,24 @@
       state.woolBlocks = [];
       state.particles = [];
 
-      const attackerMatch = (state.gamesPlayed + 1) % 2 === 0;
+      const matchNumber = state.gamesPlayed + 1;
       const [enemyName] = pickDistinctNames(1, [state.currentBot]);
       state.currentBot = enemyName;
       state.player = { x: 64, y: 266, vx: 0, vy: 0, facing: 1, grounded: true, isMoving: false, hp: 20, maxHp: 20, attackCooldown: 0, swingTimer: 0, hurtTimer: 0, respawning: false, respawnMs: 0, eliminated: false };
       state.enemies = [createBot(enemyName, 540, 266, "red", 540, 266)];
 
-      assignBotFightingStyles(state.enemies, attackerMatch);
-      const attackerNotice = attackerMatch ? " Pozor: je to silnější útočník!" : "";
-      addLog(`BedWars 1v1: Ty vs ${enemyName}!${attackerNotice} Start za 3...`, "msg-sys");
+      assignBotFightingStyles(state.enemies, matchNumber);
+      const difficultyNotice = matchNumber >= 3 ? " Pozor, tenhle protivník umí!" : "";
+      addLog(`BedWars 1v1: Ty vs ${enemyName}!${difficultyNotice} Start za 3...`, "msg-sys");
       renderHotbar();
       updateHud();
+
+      // První kolo: krátký návod, ať si hráč ví, co od něj hra chce.
+      let tutorialSeen = false;
+      try {
+        tutorialSeen = window.sessionStorage.getItem("bedwars-tutorial-seen") === "true";
+      } catch (error) { /* storage nedostupné – návod se zobrazí znovu */ }
+      if (!tutorialSeen) openTutorial();
     }
 
     function startLiveMatch() {
@@ -421,7 +428,7 @@
       renderHotbar();
       updateHud();
 
-      addLog(`[${getModeLabel()}] CÍL: Znič červenou postel, potom poraz soupeře. Chraň modrou postel – umožňuje respawn.`, "msg-sys");
+      addLog(`[${getModeLabel()}] CÍL: Znič červenou postel, potom poraz soupeře. Chraň svou modrou postel – dokud stojí, můžeš po pádu vstát.`, "msg-sys");
     }
 
     function endMatch(outcome, winnerTitle, reasonText) {

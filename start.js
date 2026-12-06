@@ -244,7 +244,8 @@ const PUBLIC_ROOT_FILES = new Set([
   '/sword.js',
   '/ui.js',
   '/wool.js',
-  '/world.js'
+  '/world.js',
+  '/VoiceMessage.ogg'
 ]);
 
 function serveStatic(request, response, pathname) {

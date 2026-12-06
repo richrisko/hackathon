@@ -7,18 +7,18 @@ document.getElementById('btnInspectProfile').addEventListener('click', () => {
   profileInspected = true;
   const btn = document.getElementById('btnInspectProfile');
   btn.disabled = true;
-  btn.innerHTML = `${uiIcon('checkCircle')}<span>Profil prověřen</span>`;
+  btn.innerHTML = `${uiIcon('checkCircle')}<span>Profil prozkoumán</span>`;
 
   document.getElementById('accountAgeText').innerHTML =
-    `<strong class="account-age-warning">${uiIcon('alertTriangle')}Založeno před 14 dny!</strong> (Podezřele nový účet, přestože tvrdí, že je zkušený hráč)`;
+    `<strong class="account-age-warning">${uiIcon('alertTriangle')}Založen teprve před 14 dny!</strong> (Nový účet, přesto tvrdí, že je zkušený hráč)`;
   addBadge('Profilový detektiv');
   logClassEvent('Odhalil podezřele nový účet ShadowKinga (14 dní)', 'ok');
   showStructuredFeedback({
     type: 'good',
-    title: `${uiIcon('search')}Odhalen podezřelý profil (Red Flag)`,
+    title: `${uiIcon('search')}Odhalen podezřelý profil!`,
     delta: 0,
     reason: 'Účet byl založen teprve před 14 dny, přestože uživatel tvrdí, že je zkušený hráč.',
-    rule: 'Predátoři si zakládají nové účty pokaždé, když jim ten starý zablokují — vždy kontroluj datum založení profilu.'
+    rule: 'Když jim zablokují účet, útočníci si založí nový. Proto se vždy podívej, kdy je účet založený.'
   });
 });
 

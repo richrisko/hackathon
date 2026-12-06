@@ -220,6 +220,20 @@
       drawTorch(147, 118, time);
       drawTorch(331, 118, time);
 
+      // Svítící "ohničkovi" plující kolem portálu – lobby žije.
+      for (let i = 0; i < 12; i++) {
+        const drift = time * (0.018 + (i % 3) * 0.009);
+        const fx = (i * 97 + drift) % 480;
+        const fy = 64 + ((i * 53) % 130) + Math.sin(time * 0.002 + i * 1.7) * 9;
+        const alpha = 0.18 + 0.3 * (0.5 + 0.5 * Math.sin(time * 0.003 + i * 2.1));
+        ctx.fillStyle = `rgba(150, 220, 255, ${alpha.toFixed(2)})`;
+        ctx.fillRect(Math.round(fx), Math.round(fy), 2, 2);
+      }
+
+      const portalPulse = 0.75 + 0.25 * Math.sin(time * 0.004);
+      ctx.fillStyle = `rgba(157, 78, 221, ${(0.12 * portalPulse).toFixed(2)})`;
+      ctx.fillRect(LOBBY_PORTAL.x - 8, LOBBY_PORTAL.y - 8, LOBBY_PORTAL.w + 16, LOBBY_PORTAL.h + 16);
+
       for (let py = LOBBY_PORTAL.y + 2; py < LOBBY_PORTAL.y + LOBBY_PORTAL.h - 2; py += 6) {
         for (let px = LOBBY_PORTAL.x + 2; px < LOBBY_PORTAL.x + LOBBY_PORTAL.w - 2; px += 6) {
           const wave = Math.sin(time * 0.006 + px * 0.12 + py * 0.1);
@@ -228,14 +242,16 @@
         }
       }
 
-      drawCrispText("BEDWARS", 240, 108, { size: 22, color: "#ffd166", align: "center", bold: true });
+      const titleBob = Math.sin(time * 0.003) * 2;
+      drawCrispText("BEDWARS", 240, 108 + titleBob, { size: 22, color: "#ffd166", align: "center", bold: true });
 
       if (state.mode === "searching") {
-        drawCrispText(`HLEDÁM HRÁČE (${getModeLabel()})...`, 14, 38, { size: 22, color: "#ffd166", bold: true });
+        const dots = ".".repeat(1 + (Math.floor(time / 350) % 3));
+        drawCrispText(`HLEDÁM SOUPEŘE${dots}`, 14, 38, { size: 22, color: "#ffd166", bold: true });
       } else if (state.mode === "chat") {
         drawCrispText(`CHAT S HRÁČEM: ${state.chatBot}`, 14, 38, { size: 22, color: "#ffd166", bold: true });
       } else {
-        drawCrispText("LOBBY – Stiskni HRÁT a začni BedWars 1v1", 14, 36, { size: 19, color: "#ffd166" });
+        drawCrispText("LOBBY – Klepni na HRÁT a hraj!", 14, 36, { size: 19, color: "#ffd166" });
       }
     }
 
@@ -276,12 +292,19 @@
         drawIcon16(layerCtx, "chest", 312, 224, 1, ITEM_PALETTES.chest);
       });
 
+      const bedWarn = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.015));
+
       if (state.beds.blueAlive) {
         const pal = state.beds.blueFlash > 0
           ? { "1": "#ffffff", "2": "#ffffff", "3": "#ffffff", "4": "#ffd166" }
           : { "1": "#4ea8de", "2": "#ffffff", "3": "#90e0ef", "4": "#6e472b" };
         drawIcon16(ctx, "bed", BLUE_BED_POS.x, BLUE_BED_POS.y, 1, pal);
         drawCrispText(`MODRÁ ${state.beds.blueHp}/5`, BLUE_BED_POS.x + 8, BLUE_BED_POS.y - 3, { size: 17, color: "#74d0ff", align: "center", bold: true, worldSpace: true });
+        if (state.beds.blueHp === 1) {
+          ctx.strokeStyle = `rgba(255, 77, 109, ${bedWarn.toFixed(2)})`;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(BLUE_BED_POS.x - 3.5, BLUE_BED_POS.y - 3.5, 23, 23);
+        }
       } else {
         drawCrispText("ZNIČENO", BLUE_BED_POS.x + 8, BLUE_BED_POS.y + 11, { size: 17, color: "#9aa4b8", align: "center", bold: true, worldSpace: true });
       }
@@ -292,6 +315,11 @@
           : { "1": "#d94e4e", "2": "#ffffff", "3": "#ff8787", "4": "#6e472b" };
         drawIcon16(ctx, "bed", RED_BED_POS.x, RED_BED_POS.y, 1, pal);
         drawCrispText(`ČERVENÁ ${state.beds.redHp}/5`, RED_BED_POS.x + 8, RED_BED_POS.y - 3, { size: 17, color: "#ff8fa3", align: "center", bold: true, worldSpace: true });
+        if (state.beds.redHp === 1) {
+          ctx.strokeStyle = `rgba(255, 77, 109, ${bedWarn.toFixed(2)})`;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(RED_BED_POS.x - 3.5, RED_BED_POS.y - 3.5, 23, 23);
+        }
       } else {
         drawCrispText("ZNIČENO", RED_BED_POS.x + 8, RED_BED_POS.y + 11, { size: 17, color: "#9aa4b8", align: "center", bold: true, worldSpace: true });
       }
@@ -600,30 +628,58 @@
         const respawningBots = state.enemies.filter(b => b.respawning);
         respawningBots.forEach((b, idx) => {
           const sec = Math.max(1, Math.ceil(b.respawnMs / 1000));
-          drawCrispText(`${b.name} respawn za ${sec}...`, vw / 2, 62 + idx * 14, { size: 22, color: "#ffd166", align: "center", bold: true });
+          drawCrispText(`${b.name} vstane za ${sec}...`, vw / 2, 62 + idx * 14, { size: 22, color: "#ffd166", align: "center", bold: true });
         });
+
+        // Blesk "JEDEME!" na začátku kola.
+        if (state.matchElapsedMs < 750) {
+          const goT = state.matchElapsedMs / 750;
+          ctx.globalAlpha = Math.max(0, 1 - goT);
+          drawCrispText("JEDEME!", vw / 2, vh * 0.5, { size: Math.round(70 + goT * 40), color: "#63e694", align: "center", bold: true });
+          ctx.globalAlpha = 1;
+        }
+
+        // Pulzující červené okrají, když ti zbývá málo životů.
+        if (!state.player.respawning && state.player.hp <= 6) {
+          const beat = 0.5 + 0.5 * Math.sin(time * 0.012);
+          ctx.fillStyle = `rgba(255, 60, 80, ${(0.04 + 0.08 * beat).toFixed(3)})`;
+          ctx.fillRect(0, 0, vw, vh);
+        }
       }
 
       if (state.mode === "match" && state.player.respawning) {
         const pSec = Math.max(1, Math.ceil(state.player.respawnMs / 1000));
         ctx.fillStyle = "rgba(10, 14, 24, 0.62)";
         ctx.fillRect(0, 0, vw, vh);
-        drawCrispText("BYL JSI VYŘAZEN", vw / 2, vh * 0.42, { size: 34, color: "#ff4d6d", align: "center", bold: true });
-        drawCrispText(`RESPAWN ZA ${pSec} ${pSec === 1 ? "SEKUNDU" : "SEKUNDY"}...`, vw / 2, vh * 0.54, { size: 52, color: "#ffd166", align: "center", bold: true });
+        drawCrispText("PADL JSI", vw / 2, vh * 0.42, { size: 34, color: "#ff4d6d", align: "center", bold: true });
+        const respPulse = 1 + 0.04 * Math.sin(time * 0.01);
+        drawCrispText(`VSTÁNEŠ ZA ${pSec} ${pSec === 1 ? "SEKUNDU" : "SEKUNDY"}...`, vw / 2, vh * 0.54, { size: Math.round(52 * respPulse), color: "#ffd166", align: "center", bold: true });
       }
 
       if (state.mode === "countdown") {
         ctx.fillStyle = "rgba(10, 14, 24, 0.55)";
         ctx.fillRect(0, 0, vw, vh);
-        drawCrispText(String(state.countdownValue), vw / 2, vh * 0.51, { size: 120, color: "#ffd166", align: "center", bold: true });
+        // Číslo "vykloube" na začátku každé sekundy a pomalu se usadí.
+        const cdFrac = 1 - Math.max(0, state.countdownMs) / 1000;
+        const cdEase = 1 - Math.pow(1 - Math.min(1, cdFrac / 0.35), 3);
+        const cdScale = 1 + 0.5 * (1 - cdEase);
+        drawCrispText(String(state.countdownValue), vw / 2, vh * 0.51, { size: Math.round(120 * cdScale), color: "#ffd166", align: "center", bold: true });
+        ctx.globalAlpha = Math.min(1, cdFrac * 3);
         drawCrispText(`Soupeř: ${state.currentBot}`, vw / 2, vh * 0.61, { size: 28, color: "#ffffff", align: "center", bold: true });
+        ctx.globalAlpha = 1;
       }
 
       if (state.mode === "round_over") {
         ctx.fillStyle = "rgba(8, 12, 22, 0.68)";
         ctx.fillRect(0, 0, vw, vh);
-        drawCrispText(state.roundResult.title, vw / 2, vh * 0.46, { size: 64, color: state.roundResult.color, align: "center", bold: true });
+        // Výsledek přiletí s jemným "přesahnutím" (spring efekt).
+        const overT = Math.min(1, (1 - state.roundOverMs / ROUND_OVER_MS) / 0.35);
+        const back = 1.70158;
+        const spring = 1 + (back + 1) * Math.pow(overT - 1, 3) + back * Math.pow(overT - 1, 2);
+        drawCrispText(state.roundResult.title, vw / 2, vh * 0.46, { size: Math.round(64 * Math.max(0.4, spring)), color: state.roundResult.color, align: "center", bold: true });
+        ctx.globalAlpha = Math.min(1, overT * 1.6);
         drawCrispText(state.roundResult.subtitle, vw / 2, vh * 0.57, { size: 28, color: "#e6edf7", align: "center", bold: true });
+        ctx.globalAlpha = 1;
       }
 
       ctx.restore();
@@ -674,9 +730,35 @@
     updateHud();
     resizeGameCanvas();
     window.addEventListener("resize", resizeGameCanvas);
+
+    // Po obnovení stránky se vracíme tam, kde byl hráč:
+    // – hra uzamčená (pozvánka do jiného chatu) → chat pokračuje, nové kolo nejde spustit
+    // – chat rozjetý, ale ještě bez pozvánky → chat pokračuje bez zámku
+    const savedPredator = readSavedPredatorChat();
     if (state.externalInviteStarted) {
-      beginPredatorChat(state.chatBot || BOT_NAMES[0]);
+      addLog("Hra BedWars je ukončená – novou partii už spustit nejde, i když stránku obnovíš. Pokračuj v chatu.", "msg-sys");
+      if (savedPredator && savedPredator.finished) {
+        state.mode = "chat";
+        state.chatBot = savedPredator.bot;
+        state.chatStep = 3;
+        resetPlayerToLobbyPos();
+        renderHotbar();
+        updateHud();
+        showChatPanel();
+        chatLog.innerHTML = "";
+        choicesEl.innerHTML = "";
+        const lastPrompt = savedPredator.prompt || "nice, cekam tam na tebe ->";
+        finishChatWithLink(savedPredator.bot, lastPrompt);
+      } else {
+        beginPredatorChat(
+          savedPredator && savedPredator.bot ? savedPredator.bot : (state.chatBot || BOT_NAMES[0]),
+          savedPredator ? savedPredator.step : 0,
+          savedPredator ? savedPredator.prompt : null
+        );
+      }
+    } else if (savedPredator && !savedPredator.finished) {
+      beginPredatorChat(savedPredator.bot, savedPredator.step, savedPredator.prompt);
     } else {
-      addLog("Vítej v lobby! Stiskni zelené HRÁT pro rychlý návod a BedWars 1v1.", "msg-sys");
+      addLog("Vítej v lobby! Klepni na zelené HRÁT – najdeš tu rychlý návod i hru BedWars 1v1.", "msg-sys");
     }
     requestAnimationFrame(loop);

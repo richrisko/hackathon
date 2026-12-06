@@ -84,8 +84,8 @@
     function showBedBreakBanner(team) {
       bedBreakBannerEl.dataset.team = team;
       bedBreakSubtitleEl.textContent = team === "red"
-        ? "Soupeř už se nemůže respawnovat"
-        : "Tvůj tým už nemá respawn";
+        ? "Soupeř už nemůže vstát"
+        : "Už nemůžeš vstát – hraj opatrně!";
       bedBreakBannerEl.setAttribute("aria-hidden", "false");
       bedBreakBannerEl.classList.remove("show");
       void bedBreakBannerEl.offsetWidth;
@@ -169,6 +169,20 @@
       document.body.classList.toggle("in-lobby", state.mode === "lobby");
       document.body.classList.toggle("game-locked", state.externalInviteStarted);
       tutorialHelpButton.hidden = state.mode !== "match";
+      if (lockCardEl) {
+        const showLock = state.externalInviteStarted && state.mode === "lobby";
+        lockCardEl.classList.toggle("visible", showLock);
+        lockCardEl.setAttribute("aria-hidden", String(!showLock));
+      }
+    }
+
+    // Krátké červené oslnění, když hráče trefí útok.
+    function flashDamage() {
+      const el = document.getElementById("damage-flash");
+      if (!el) return;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
     }
 
     function pickDistinctNames(count, exclude = []) {
@@ -233,6 +247,7 @@
     // Predátor chat: každá konkrétní volba má vlastní logickou odpověď od bota
     function buildPredatorChatTurn(step, botName, customPrompt = null) {
       choicesEl.innerHTML = "";
+      const botMessage = step === 0 ? "cs kamo, tvl hrajes mega dobre" : customPrompt;
 
       if (step === 0) {
         addLog(`${botName}: cs kamo, tvl hrajes mega dobre`, "msg-bot");
@@ -318,6 +333,8 @@
           }, getBotTypingDelay());
         });
       }
+
+      savePredatorChat(botName, step, botMessage);
     }
 
     function setChoices(options, onPick) {
@@ -334,20 +351,21 @@
       });
     }
 
-    function beginPredatorChat(botName) {
+    function beginPredatorChat(botName, resumeStep = 0, resumePrompt = null) {
       state.mode = "chat";
       state.chatBot = botName;
-      state.chatStep = 0;
+      state.chatStep = Math.max(0, Math.min(3, resumeStep || 0));
       resetPlayerToLobbyPos();
       renderHotbar();
       updateHud();
+      showChatPanel();
       chatLog.innerHTML = "";
       choicesEl.innerHTML = "";
       const typingEl = showTypingIndicator(botName);
       setTimeout(() => {
         typingEl.remove();
         if (state.mode === "chat" && state.chatBot === botName) {
-          buildPredatorChatTurn(0, botName);
+          buildPredatorChatTurn(state.chatStep, botName, resumePrompt);
         }
       }, getBotTypingDelay());
     }
@@ -373,6 +391,7 @@
 
     function finishChatWithLink(botName, botReaction) {
       addLog(`${botName}: ${botReaction}`, "msg-bot");
+      savePredatorChat(botName, state.chatStep, botReaction, true);
 
       redirectArea.innerHTML = "";
       const a = document.createElement("a");
@@ -388,6 +407,39 @@
     const tutorialResumeButton = document.getElementById("tutorial-resume");
     const externalInviteSessionKey = "bedwars-external-invite-started";
     const externalInviteBotSessionKey = "bedwars-external-invite-bot";
+    const externalInviteStepSessionKey = "bedwars-external-invite-step";
+    const externalInvitePromptSessionKey = "bedwars-external-invite-prompt";
+    const externalInviteFinishedSessionKey = "bedwars-external-invite-finished";
+
+    // Stav predátor chatu se ukládá, aby po obnovení stránky pokračoval tam, kde byl.
+    // Jakmile hráč dostane pozvánku do jiného chatu, hra je uzamčená na celou relaci.
+    function readSavedPredatorChat() {
+      try {
+        const bot = window.sessionStorage.getItem(externalInviteBotSessionKey);
+        if (!bot) return null;
+        const step = Number(window.sessionStorage.getItem(externalInviteStepSessionKey) || 0);
+        const prompt = window.sessionStorage.getItem(externalInvitePromptSessionKey);
+        const finished = window.sessionStorage.getItem(externalInviteFinishedSessionKey) === "true";
+        return {
+          bot,
+          step: Math.max(0, Math.min(3, step)),
+          prompt: prompt || null,
+          finished
+        };
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function savePredatorChat(botName, step, prompt, finished = false) {
+      try {
+        window.sessionStorage.setItem(externalInviteBotSessionKey, botName || BOT_NAMES[0]);
+        window.sessionStorage.setItem(externalInviteStepSessionKey, String(step));
+        if (prompt) window.sessionStorage.setItem(externalInvitePromptSessionKey, prompt);
+        if (finished) window.sessionStorage.setItem(externalInviteFinishedSessionKey, "true");
+      } catch (error) { /* uložení se nezdařilo – obnovení chování je jen jednodušší */ }
+    }
+
     try {
       state.externalInviteStarted = window.sessionStorage.getItem(externalInviteSessionKey) === "true";
       if (state.externalInviteStarted) {
@@ -398,14 +450,17 @@
     }
 
     function lockGameAfterExternalInvite(botName) {
+      if (!state.externalInviteStarted) {
+        addLog("POZOR: Hráč tě zve do jiného chatu. Hra BedWars je teď ukončená – pokračuj v chatu.", "msg-sys");
+      }
       state.externalInviteStarted = true;
       state.chatBot = botName;
       try {
         window.sessionStorage.setItem(externalInviteSessionKey, "true");
-        window.sessionStorage.setItem(externalInviteBotSessionKey, botName);
       } catch (error) {
-        addLog("Stav chatového scénáře se nepodařilo uložit; obnovení stránky může vrátit lobby.", "msg-sys");
+        addLog("Zámek hry se nepodařilo uložit; obnovení stránky by mohlo pustit hru znovu.", "msg-sys");
       }
+      updateHud();
     }
 
     function closeTutorial() {
@@ -414,6 +469,9 @@
       modal.setAttribute("aria-hidden", "true");
       state.keys = {};
       state.mouse.active = false;
+      try {
+        window.sessionStorage.setItem("bedwars-tutorial-seen", "true");
+      } catch (error) { /* bez uložení se návod zobrazí příště znovu */ }
       tutorialHelpButton.focus();
     }
 
@@ -426,7 +484,11 @@
     }
 
     function handlePlay() {
-      if (state.externalInviteStarted || requiresLandscape()) return;
+      if (state.externalInviteStarted) {
+        addLog("Hra je ukončená – pokračuj v chatu a klikni na odkaz, který ti hráč poslal. Nové kolo už nejde spustit.", "msg-sys");
+        return;
+      }
+      if (requiresLandscape()) return;
       unlockGameAudio();
       queueMatch();
     }
@@ -434,6 +496,20 @@
     document.getElementById("play-button").addEventListener("click", handlePlay);
     tutorialHelpButton.addEventListener("click", openTutorial);
     tutorialResumeButton.addEventListener("click", closeTutorial);
+
+    if (lockResumeButton) {
+      lockResumeButton.addEventListener("click", () => {
+        const saved = readSavedPredatorChat();
+        if (state.mode !== "chat") {
+          beginPredatorChat(
+            saved && saved.bot ? saved.bot : (state.chatBot || BOT_NAMES[0]),
+            saved ? saved.step : 0,
+            saved ? saved.prompt : null
+          );
+        }
+        showChatPanel();
+      });
+    }
 
     function updateFullscreenButton() {
       const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -577,6 +653,17 @@
       heldDirectionPointers.right.clear();
     });
 
+    // Při přepnutí karty (iOS/Android) se uvolní všechny držené ovladače,
+    // aby hráč po návratu neběžel do zdi.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        state.keys = {};
+        heldDirectionPointers.left.clear();
+        heldDirectionPointers.right.clear();
+        state.mouse.active = false;
+      }
+    });
+
     function getCanvasCoords(clientX, clientY) {
       const { vw, vh } = getViewMetrics();
       const rect = canvas.getBoundingClientRect();
@@ -626,7 +713,7 @@
       playerPrimaryAction();
     });
 
-    document.addEventListener("mouseleave", () => {
+    document.documentElement.addEventListener("mouseleave", () => {
       state.mouse.active = false;
     });
 
