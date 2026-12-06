@@ -12,48 +12,15 @@
 </head>
 <body class="in-menu">
 
-  <!-- SAMOSTATNE UVODNI MENU (PRED SPUSTENIM SIMULACE) -->
-  <div class="start-screen" id="startScreenOverlay">
-    <div class="start-card">
-      <div class="start-logo-row">
-        <span class="brand-mark start-mark">
-          <img class="brand-logo" src="Quizvy.png" alt="" onerror="this.remove()">
-        </span>
-        <div>
-          <div class="start-kicker">Nauč se poznat pasty na internetu</div>
-          <h1>QUIZVY</h1>
-        </div>
+  <!-- BRANA: NA MOBILU V POLOZE SIROKO SE ŽÁDÁ OTOČENÍ NA VÝŠKU -->
+  <div class="orientation-gate-chat" role="alert" aria-live="assertive">
+    <div class="orientation-gate-card">
+      <div class="orientation-illustration" aria-hidden="true">
+        <span class="orientation-phone"></span>
+        <span class="orientation-arrow">↻</span>
       </div>
-
-      <p class="start-lead">
-        Po hře ti napíše hráč <strong>ShadowKing</strong>. Čti jeho zprávy, vybírej odpovědi a zjisti na konci, co se v příběhu dělo.
-      </p>
-
-      <div class="start-features">
-        <div class="start-feat-item">
-          <span class="feat-icon">💬</span>
-          <div>
-            <strong>Tvoje rozhodnutí</strong>
-            <span>Každá odpověď ovlivní příběh. Na konci si zkus vlastními slovy říct, co sis zapamatoval/a.</span>
-          </div>
-        </div>
-        <div class="start-feat-item">
-          <span class="feat-icon">🛡️</span>
-          <div>
-            <strong>Prohlédni si celý příběh</strong>
-            <span>Na konci uvidíš, co se stalo a jak můžeš pomoct sobě nebo kamarádovi.</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="start-actions">
-        <button class="embed-btn start-btn-primary" id="btnStartGame" type="button">
-          <span>Spustit simulaci</span>
-        </button>
-        <button class="embed-btn secondary start-btn-guide" id="btnOpenGuide" type="button">
-          <span>Jak hrát (Návod)</span>
-        </button>
-      </div>
+      <h1>Otoč telefon na výšku</h1>
+      <p>Chat se čte ve svislé poloze. Otoč telefon a můžeš pokračovat.</p>
     </div>
   </div>
 

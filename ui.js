@@ -145,6 +145,20 @@
       if (cls === "msg-bot" || cls === "msg-player") showChatPanel();
     }
 
+    // Stejné jako addLog, ale promění odkaz discord.html ve zprávě na reálný
+    // klikací odkaz (otevře se nová karta).
+    function addLogLinked(text, cls = "msg-bot") {
+      const line = document.createElement("div");
+      line.className = `${cls} chat-message`;
+      const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      line.innerHTML = escaped.split(DISCORD_REDIRECT_URL).join(
+        `<a class="chat-link" href="${DISCORD_REDIRECT_URL}" target="_blank" rel="noopener noreferrer">${DISCORD_REDIRECT_URL}</a>`
+      );
+      chatLog.appendChild(line);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      if (cls === "msg-bot" || cls === "msg-player") showChatPanel();
+    }
+
     function showChatPanel() {
       document.body.classList.add("chat-visible");
     }
@@ -289,7 +303,7 @@
         ], opt => advanceChat(2, botName, opt.botReaction));
       } else if (step === 2) {
         lockGameAfterExternalInvite(botName);
-        addLog(`${botName}: ${customPrompt}`, "msg-bot");
+        addLogLinked(`${botName}: ${customPrompt}`, "msg-bot");
         setChoices([
           {
             label: "jo vklidu",
@@ -308,7 +322,7 @@
           }
         ], opt => advanceChat(3, botName, opt.botReaction));
       } else if (step === 3) {
-        addLog(`${botName}: ${customPrompt}`, "msg-bot");
+        addLogLinked(`${botName}: ${customPrompt}`, "msg-bot");
         setChoices([
           {
             label: "ok tak jo, jdu tam",
@@ -390,7 +404,7 @@
     }
 
     function finishChatWithLink(botName, botReaction) {
-      addLog(`${botName}: ${botReaction}`, "msg-bot");
+      addLogLinked(`${botName}: ${botReaction}`, "msg-bot");
       savePredatorChat(botName, state.chatStep, botReaction, true);
 
       redirectArea.innerHTML = "";

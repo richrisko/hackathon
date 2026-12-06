@@ -116,10 +116,6 @@ function startSimulation() {
   loadPhase(0, true);
 }
 
-document.getElementById('btnStartGame').addEventListener('click', startSimulation);
-document.getElementById('btnOpenGuide').addEventListener('click', () => {
-  document.getElementById('guideModal').classList.add('open');
-});
 document.getElementById('btnTopGuide').addEventListener('click', () => {
   document.getElementById('guideModal').classList.add('open');
 });
@@ -135,6 +131,5 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   button.click();
 });
-if (document.referrer && !document.referrer.endsWith('discord.html')) {
-  startSimulation();
-}
+// Simulace se spouští hned po otevření stránky (uvodní menu už není).
+startSimulation();

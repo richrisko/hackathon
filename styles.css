@@ -362,6 +362,19 @@
       from { opacity: 0; transform: translateY(8px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    /* Klikací odkaz uvnitř chat zprávy (pozvánka do jiného chatu) */
+    .chat-link {
+      color: #74d0ff;
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-all;
+      transition: color 0.12s ease;
+    }
+    .chat-link:hover,
+    .chat-link:active {
+      color: #a8e4ff;
+    }
     .msg-sys { color: #dce4f5; }
     .choices {
       display: flex;
