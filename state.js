@@ -1,6 +1,3 @@
-// =========================================================
-// 3. STAV HRY & ANTI-SPAM COOLDOWN ENGINE
-// =========================================================
 let currentPhaseIdx = 0;
 let safetyScore = 100;
 let activeChat = 'shadow';
