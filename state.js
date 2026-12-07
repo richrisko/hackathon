@@ -19,7 +19,8 @@ let privacySaved = false;
 let attackerSuspected = false;
 
 const READ_COOLDOWN_MS = 3000;
-const PHASE_READ_DELAY_MS = 12000;
+// u toho "PHASE_READ_DELAY_MS = 7000" tak je cooldown mezi odpovedmi a ted je to nastavene na 7 sekund
+const PHASE_READ_DELAY_MS = 7000;
 let isLockedByCooldown = false;
 let isSubmittingChoice = false;
 let cooldownInterval = null;
