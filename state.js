@@ -125,7 +125,15 @@ function renderFinishedControls() {
   });
 }
 
-const serverPingMessage = '⚠️ VAROVÁNÍ PRO VŠECHNY HRÁČE: Na serveru se pohybují podvodné účty (např. ShadowKing), které lákají mladší hráče na Discord pod záminkou rozdávání itemů a Discord Nitra. Nikam jim neposílejte fotky ani osobní údaje!';
+const DEFAULT_SERVER_PING_MESSAGE = '⚠️ @everyone VAROVÁNÍ PRO VŠECHNY HRÁČE: Na serveru se pohybují podvodné účty (např. ShadowKing), které lákají mladší hráče na Discord pod záminkou rozdávání itemů a Discord Nitra. Nikam jim neposílejte fotky ani osobní údaje!';
+const SERVER_PING_STORAGE_KEY = 'quizvy-server-ping-message';
+let serverPingMessage = DEFAULT_SERVER_PING_MESSAGE;
+try {
+  const savedServerPing = window.localStorage.getItem(SERVER_PING_STORAGE_KEY);
+  if (savedServerPing && savedServerPing.trim()) serverPingMessage = savedServerPing;
+} catch (error) {
+  console.warn('Uložené upozornění serveru se nepodařilo načíst.', error);
+}
 
 const chatHistories = {
   shadow: [],
@@ -153,5 +161,38 @@ const chatHistories = {
       time: "Dnes 15:02",
       text: serverPingMessage
     }
+  ]
+};
+
+let activeServerChannel = 'oznameni';
+const SERVER_CHANNEL_LABELS = {
+  pravidla: 'pravidla',
+  oznameni: 'oznámení',
+  'terraria-chat': 'terraria-chat',
+  staveni: 'stavění',
+  bossove: 'bossové',
+  obchod: 'obchod-a-výměny',
+  parta: 'hledám-partu'
+};
+const serverChannelHistories = {
+  pravidla: [
+    { author: 'Admin_Petr [MOD]', type: 'friend', time: 'Dnes 11:00', text: 'Chraňte své osobní údaje. Nikdy neposílejte heslo ani soukromé fotky.' },
+    { author: 'Admin_Petr [MOD]', type: 'friend', time: 'Dnes 11:02', text: 'Výměny itemů řešte jen ve hře a s lidmi, kterým důvěřujete.' }
+  ],
+  'terraria-chat': [
+    { author: 'Panraketka', type: 'friend', time: 'Dnes 14:32', text: 'Ahoj, kdo dnes večer hraje Terrarii?' },
+    { author: 'Marek_GamingCZ', type: 'friend', time: 'Dnes 14:34', text: 'Já můžu, zrovna sháním tým na průzkum džungle.' }
+  ],
+  staveni: [
+    { author: 'Marek_GamingCZ', type: 'friend', time: 'Dnes 13:15', text: 'Dokončil jsem základnu u spawnu. Pošlu screenshot až budu ve hře.' }
+  ],
+  bossove: [
+    { author: 'hoňkajda', type: 'friend', time: 'Dnes 12:40', text: 'Kdo se přidá na Eye of Cthulhu? Připravte si prosím výbavu.' }
+  ],
+  obchod: [
+    { author: 'Panraketka', type: 'friend', time: 'Dnes 12:05', text: 'Vyměním železnou rudu za pár léčivých lektvarů.' }
+  ],
+  parta: [
+    { author: 'Kuba_CZ', type: 'friend', time: 'Dnes 10:20', text: 'Hledám parťáka na stavění a průzkum mapy.' }
   ]
 };

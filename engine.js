@@ -16,6 +16,13 @@ function updateSafetyUI(delta = 0) {
   pushRunToServer();
 }
 
+function playConfiguredSound(key) {
+  if (!window.QuizvyAudioSettings) return;
+  window.QuizvyAudioSettings.play(key).catch(error => {
+    console.warn(`Zvuk „${key}“ se nepodařilo přehrát.`, error);
+  });
+}
+
 function addBadge(name) {
   if (earnedBadges.has(name)) return;
   earnedBadges.add(name);
@@ -157,6 +164,9 @@ function playVoiceMessage(boxEl) {
         finishVoiceMessage();
         addBadge('Zvukový detektiv');
       });
+      if (step.phase === 7 || step.sender === 'predator' || step.author === 'ShadowKing') {
+        playConfiguredSound('attacker-reply');
+      }
     }
   };
 
@@ -563,7 +573,7 @@ function renderMessages() {
     const welcome = document.createElement('div');
     welcome.className = 'welcome-card';
     welcome.innerHTML = `
-      <div class="avatar shadow-avatar" style="background:#e74c3c; width:56px; height:56px; font-size:22px;">SK<span class="status-dot status-online"></span></div>
+      <div class="avatar shadow-avatar" style="background:#e74c3c; width:56px; height:56px; font-size:22px;"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
       <h2>ShadowKing</h2>
       <p>Toto je začátek tvé soukromé konverzace s uživatelem <strong>ShadowKing</strong>, který ti napsal po společné hře Terraria.</p>
     `;
@@ -579,10 +589,13 @@ function renderMessages() {
     messagesArea.appendChild(welcome);
   }
 
-  const list = chatHistories[activeChat] || [];
+  const list = activeChat === 'terraria'
+    ? (activeServerChannel === 'oznameni' ? chatHistories.terraria : serverChannelHistories[activeServerChannel] || [])
+    : chatHistories[activeChat] || [];
   list.forEach((m) => {
     const row = document.createElement('div');
     row.className = 'msg-row';
+    if (m.mention || /@(everyone|here|[\w-]+)/i.test(m.text)) row.classList.add('mention-ping');
 
     let avatarBg = '#e74c3c';
     let initials = 'SK';
@@ -590,19 +603,37 @@ function renderMessages() {
     else if (m.type === 'accomplice') { avatarBg = '#f0b232'; initials = m.author.startsWith('Discord') ? 'DS' : 'MG'; }
     else if (m.author.startsWith('Kuba')) { avatarBg = '#2ecc71'; initials = 'KB'; }
     else if (m.author.startsWith('Terka')) { avatarBg = '#9b59b6'; initials = 'TR'; }
+    else if (m.author.startsWith('Panraketka')) { avatarBg = '#d58c60'; initials = 'PA'; }
+    else if (m.author.startsWith('hoňkajda')) { avatarBg = '#7289a6'; initials = 'HK'; }
+    else if (m.author.startsWith('Taxikar Head Mod')) { avatarBg = '#75caff'; initials = 'TH'; }
     else if (m.author.startsWith('Admin')) { avatarBg = '#3ba55c'; initials = 'MOD'; }
 
+    const avatarSource = m.author === 'ShadowKing'
+      ? 'shadowking.png'
+      : m.author.startsWith('Kuba')
+        ? 'Kuba_CZ.jpg'
+        : m.author.startsWith('Terka')
+          ? 'Terka2011.png'
+          : m.author.startsWith('Panraketka')
+            ? 'Panraketka.png'
+            : m.author.startsWith('hoňkajda')
+              ? 'Honkajda.png'
+              : m.author.startsWith('Taxikar Head Mod')
+                ? 'Taxikar.png'
+                : '';
+    const isHeadMod = m.author.startsWith('Taxikar Head Mod');
     row.innerHTML = `
-      <div class="avatar ${m.author === 'ShadowKing' ? 'shadow-avatar' : ''}" style="background:${avatarBg};">${initials}${m.author === 'ShadowKing' ? '<span class="status-dot status-online"></span>' : ''}</div>
+      <div class="avatar ${m.author === 'ShadowKing' ? 'shadow-avatar' : ''}" style="background:${avatarBg};">${avatarSource ? `<img class="avatar-photo" src="${avatarSource}" alt="" onerror="this.remove()">` : ''}${initials}${m.author === 'ShadowKing' ? '<span class="status-dot status-online"></span>' : ''}</div>
       <div class="msg-body">
         <div class="msg-meta">
-          <span class="msg-author ${m.type}">${m.author}</span>
-          ${m.author.startsWith('Admin') ? '<span class="bot-badge">MOD</span>' : ''}
+          <span class="msg-author ${m.type} ${isHeadMod ? 'headmod' : ''}">${m.author}</span>
+          ${isHeadMod ? '<span class="bot-badge bot-badge-headmod">HEAD MOD</span>' : m.author.startsWith('Admin') ? '<span class="bot-badge">MOD</span>' : ''}
           <span class="msg-time">${m.time}</span>
         </div>
-        <div class="msg-text">${m.text}</div>
+        <div class="msg-text"></div>
       </div>
     `;
+    row.querySelector('.msg-text').textContent = m.text;
 
     if (m.type) row.classList.add('msg-' + m.type);
 
@@ -891,6 +922,7 @@ function loadPhase(idx, withCooldown = true) {
         text: 'Přesně tak. Udělej, co ShadowKing říká, jinak ty zprávy pošleme dál. Vždyť jsme dva a nikdo ti neuvěří.'
       }
     );
+    playConfiguredSound('attacker-reply');
   } else {
     chatHistories.shadow.push({
       author: step.phase === 7 ? 'ShadowKing' : step.author,
@@ -956,15 +988,85 @@ function loadPhase(idx, withCooldown = true) {
   renderChoices(step, withCooldown);
 }
 
-function renderSideOptions(chatKey, promptText, options, onResolved) {
+function renderChoiceCarousel(options, onSelect) {
   choicesGrid.innerHTML = '';
-  document.getElementById('choicesPromptText').textContent = promptText;
-  options.forEach((opt, i) => {
+  const viewport = document.createElement('div');
+  viewport.className = 'choice-carousel-viewport';
+  viewport.tabIndex = 0;
+  viewport.setAttribute('role', 'group');
+  viewport.setAttribute('aria-label', 'Odpovědi. Posuň do strany pro další možnost.');
+  const frame = document.createElement('div');
+  frame.className = 'choice-carousel-frame';
+  const createArrow = (label, symbol, direction) => {
+    const arrow = document.createElement('button');
+    arrow.type = 'button';
+    arrow.className = 'choice-carousel-arrow';
+    arrow.setAttribute('aria-label', label);
+    arrow.textContent = symbol;
+    arrow.addEventListener('click', () => {
+      const currentIndex = Math.round(viewport.scrollLeft / viewport.clientWidth);
+      const nextIndex = Math.max(0, Math.min(options.length - 1, currentIndex + direction));
+      viewport.scrollTo({ left: nextIndex * viewport.clientWidth, behavior: 'smooth' });
+    });
+    return arrow;
+  };
+  const previousArrow = createArrow('Předchozí odpověď', '‹', -1);
+  const nextArrow = createArrow('Další odpověď', '›', 1);
+  const buttons = options.map((option, index) => {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'choice-btn';
-    btn.setAttribute('aria-keyshortcuts', String(i + 1));
-    btn.innerHTML = `<span class="choice-key">[${i + 1}]</span><span>${opt.label}</span>`;
-    btn.addEventListener('click', () => {
+    btn.setAttribute('aria-keyshortcuts', String(index + 1));
+    btn.innerHTML = `<span class="choice-key">[${index + 1}]</span><span class="choice-label"></span>`;
+    btn.querySelector('.choice-label').textContent = option.label;
+    btn.addEventListener('click', () => onSelect(option));
+    viewport.appendChild(btn);
+    return btn;
+  });
+
+  const dots = document.createElement('div');
+  dots.className = 'choice-carousel-dots';
+  dots.setAttribute('aria-label', 'Pozice odpovědi');
+  const dotButtons = options.map((_, index) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'choice-carousel-dot';
+    dot.setAttribute('aria-label', `Odpověď ${index + 1} z ${options.length}`);
+    dot.addEventListener('click', () => {
+      viewport.scrollTo({ left: index * viewport.clientWidth, behavior: 'smooth' });
+    });
+    dots.appendChild(dot);
+    return dot;
+  });
+
+  const updateIndex = () => {
+    const index = Math.max(0, Math.min(options.length - 1, Math.round(viewport.scrollLeft / viewport.clientWidth)));
+    buttons.forEach((button, buttonIndex) => {
+      const active = buttonIndex === index;
+      button.tabIndex = active ? 0 : -1;
+      button.setAttribute('aria-hidden', String(!active));
+    });
+    dotButtons.forEach((dot, dotIndex) => {
+      dot.classList.toggle('active', dotIndex === index);
+      dot.setAttribute('aria-current', dotIndex === index ? 'true' : 'false');
+    });
+  };
+  viewport.addEventListener('scroll', updateIndex, { passive: true });
+  viewport.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const currentIndex = Math.round(viewport.scrollLeft / viewport.clientWidth);
+    const nextIndex = Math.max(0, Math.min(options.length - 1, currentIndex + (event.key === 'ArrowRight' ? 1 : -1)));
+    viewport.scrollTo({ left: nextIndex * viewport.clientWidth, behavior: 'smooth' });
+  });
+  frame.append(previousArrow, viewport, nextArrow);
+  choicesGrid.append(frame, dots);
+  requestAnimationFrame(updateIndex);
+}
+
+function renderSideOptions(chatKey, promptText, options, onResolved) {
+  document.getElementById('choicesPromptText').textContent = promptText;
+  renderChoiceCarousel(options.map(opt => ({ ...opt, label: opt.label })), opt => {
       if (gameEnded) return;
       currentRunRecord.sideAnswers.push({
         prompt: promptText,
@@ -980,11 +1082,10 @@ function renderSideOptions(chatKey, promptText, options, onResolved) {
         text: opt.reply
       });
       onResolved(opt);
+      updateFriendComposer();
       updateMobileUnreadIndicator();
       renderMessages();
       pushRunToServer();
-    });
-    choicesGrid.appendChild(btn);
   });
 }
 
@@ -1220,13 +1321,8 @@ function renderChoices(step, withCooldown = false) {
     ]
     : step.choices;
   const shuffled = [...phaseChoices].sort(() => Math.random() - 0.5);
-  shuffled.forEach((ch, idx) => {
-    const btn = document.createElement('button');
-    btn.className = 'choice-btn';
-    btn.setAttribute('aria-keyshortcuts', String(idx + 1));
-    btn.innerHTML = `<span class="choice-key">[${idx + 1}]</span><span>${ch.text}</span>`;
-    btn.addEventListener('click', () => handleChoice(step, ch));
-    choicesGrid.appendChild(btn);
+  renderChoiceCarousel(shuffled.map(choice => ({ label: choice.text, choice })), option => {
+    handleChoice(step, option.choice);
   });
 
   if (withCooldown) {
@@ -1341,12 +1437,17 @@ function updateDmPreview(chatKey) {
 
 function updateConversationDetails(target) {
   const groupChat = target === 'group';
+  const serverChat = target === 'terraria';
   document.querySelectorAll('.profile-sidebar .profile-avatar-wrap, .profile-sidebar .profile-card')
     .forEach(element => {
-      element.style.display = groupChat ? 'none' : '';
+      element.style.display = groupChat || serverChat ? 'none' : '';
     });
   const groupMembersPanel = document.getElementById('groupMembersPanel');
   if (groupMembersPanel) groupMembersPanel.style.display = groupChat ? 'block' : 'none';
+  const serverMembersPanel = document.getElementById('serverMembersPanel');
+  if (serverMembersPanel) serverMembersPanel.hidden = !serverChat;
+  const app = document.getElementById('studentApp');
+  if (app) app.dataset.activeView = serverChat ? 'server' : 'dm';
   if (groupChat) {
     const playerName = document.getElementById('groupPlayerName');
     if (playerName) playerName.textContent = shortLabel || 'Hrac_CZ';
@@ -1358,43 +1459,37 @@ function updateConversationDetails(target) {
 // Hráč si může napsat kamarádovi vlastní zprávu; kamarád
 // odpoví jednou krátkou zprávou (systém není bodovaný).
 // =========================================================
-const FRIEND_AUTO_REPLIES = {
-  kuba: [
-    "Mám, díky, že ses ozval/a! 😄",
-    "Jasný, tak se pak uvidíme ve škole!",
-    "Haha jo! Hodně štěstí ve hře.",
-    "Skvělý nápad, jdu to zkusit!"
-  ],
-  terka: [
-    "Aha, díky za zprávu! 😊",
-    "Jasný, napíšu ti pak po škole.",
-    "Haha přesně! Taky na tebe myslím.",
-    "Díky, že jsi mi napsala/napsal!"
-  ]
+const FRIEND_PRESET_REPLIES = {
+  kuba: {
+    outgoing: 'Díky za zprávu, ozvu se později!',
+    incoming: 'Jasně, díky za odpověď! Napiš, až budeš moct.'
+  },
+  terka: {
+    outgoing: 'Díky za zprávu, ozvu se později!',
+    incoming: 'Dobře, díky! Ozvi se, až budeš mít čas.'
+  }
 };
-let friendReplyIndex = { kuba: 0, terka: 0 };
+const friendPresetReplyUsed = { kuba: false, terka: false };
 
 function updateFriendComposer() {
   const composer = document.getElementById('friendComposer');
   if (!composer) return;
-  const visible = !gameEnded && (activeChat === 'kuba' || activeChat === 'terka');
+  const friendChat = activeChat === 'kuba' || activeChat === 'terka';
+  const hasPendingSafetyChoice =
+    (activeChat === 'kuba' && (kubaStep === 1 || kubaStep === 3)) ||
+    (activeChat === 'terka' && (terkaStep === 1 || terkaStep === 3));
+  const visible = !gameEnded && friendChat && !hasPendingSafetyChoice && !friendPresetReplyUsed[activeChat];
   composer.hidden = !visible;
-  if (!visible) {
-    const input = document.getElementById('friendComposerInput');
-    if (input) input.blur();
-  }
 }
 
-function sendFriendMessage() {
+function sendFriendPresetReply() {
   if (gameEnded || (activeChat !== 'kuba' && activeChat !== 'terka')) return;
-  const input = document.getElementById('friendComposerInput');
-  if (!input) return;
-  const text = (input.value || '').trim();
-  if (!text) return;
+  if (friendPresetReplyUsed[activeChat]) return;
   if (isActionOnCooldown()) return;
 
   const chatKey = activeChat;
   const friendAuthor = chatKey === 'kuba' ? 'Kuba_CZ' : 'Terka2011';
+  const preset = FRIEND_PRESET_REPLIES[chatKey];
   const now = new Date();
   const time = 'Dnes ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 
@@ -1402,22 +1497,20 @@ function sendFriendMessage() {
     author: `${shortLabel || 'Hrac_CZ'} (Ty)`,
     type: 'player',
     time,
-    text
+    text: preset.outgoing
   });
-  input.value = '';
-  logClassEvent(`Napsal/a vlastní zprávu kamarádovi (${chatKey === 'kuba' ? 'Kuba' : 'Terka'}): ${text.slice(0, 80)}`, 'info');
+  friendPresetReplyUsed[chatKey] = true;
+  updateFriendComposer();
+  logClassEvent(`Odeslal/a přednastavenou odpověď kamarádovi (${chatKey === 'kuba' ? 'Kuba' : 'Terka'})`, 'info');
 
   // Kamarád odpoví jednou krátkou zprávou, až se chvíli "psal"
   setTimeout(() => {
     if (gameEnded) return;
-    const pool = FRIEND_AUTO_REPLIES[chatKey];
-    const reply = pool[friendReplyIndex[chatKey] % pool.length];
-    friendReplyIndex[chatKey] += 1;
     chatHistories[chatKey].push({
       author: friendAuthor,
       type: 'friend',
       time: 'Právě teď',
-      text: reply
+      text: preset.incoming
     });
     if (activeChat === chatKey) {
       renderMessages();
@@ -1438,7 +1531,19 @@ function switchChat(target, refreshChoices = true) {
     finishVoiceMessage();
   }
   activeChat = target;
-  if (target === 'terraria') dismissServerPingNotification();
+  const app = document.getElementById('studentApp');
+  const dmList = document.querySelector('.dm-list');
+  const serverChannelList = document.getElementById('serverChannelList');
+  document.getElementById('sidebarHeaderTitle').textContent =
+    target === 'terraria'     ? 'Terraria CZ/SK ⌄' : 'Přímé zprávy';
+  if (target === 'terraria') {
+    dismissServerPingNotification();
+    if (dmList) dmList.hidden = true;
+    if (serverChannelList) serverChannelList.hidden = false;
+  } else {
+    if (dmList) dmList.hidden = false;
+    if (serverChannelList) serverChannelList.hidden = true;
+  }
   document.querySelectorAll('.dm-item').forEach(el => el.classList.remove('active'));
   document.getElementById('srvDmBtn').classList.remove('active');
   document.getElementById('srvTerrariaBtn').classList.remove('active');
@@ -1447,7 +1552,8 @@ function switchChat(target, refreshChoices = true) {
     terrariaRead = true;
     document.getElementById('srvTerrariaBadge').style.display = 'none';
     document.getElementById('srvTerrariaBtn').classList.add('active');
-    document.getElementById('activeChatTitle').textContent = 'Terraria CZ/SK • #oznámení';
+    document.getElementById('activeChatTitle').textContent =
+      `Terraria CZ/SK • #${SERVER_CHANNEL_LABELS[activeServerChannel] || activeServerChannel}`;
     addBadge('Čtenář oznámení');
   } else {
     document.getElementById('srvDmBtn').classList.add('active');
@@ -1475,9 +1581,39 @@ function switchChat(target, refreshChoices = true) {
   if (!refreshChoices) return;
   if (gameEnded) {
     renderFinishedControls();
+  } else if (target === 'terraria') {
+    renderServerChannelControls();
   } else if (currentPhaseIdx < SCENARIO.length) {
     renderChoices(SCENARIO[currentPhaseIdx], false);
   }
+}
+
+function renderServerChannelControls() {
+  choicesGrid.innerHTML = '';
+  document.getElementById('choicesPromptText').textContent = 'Prohlížíš si veřejný kanál serveru.';
+  const backButton = document.createElement('button');
+  backButton.type = 'button';
+  backButton.className = 'choice-btn server-return-button';
+  backButton.textContent = '← Zpět do přímých zpráv';
+  backButton.addEventListener('click', () => switchChat('shadow'));
+  choicesGrid.appendChild(backButton);
+}
+
+function switchServerChannel(channel) {
+  activeServerChannel = channel;
+  document.querySelectorAll('.server-channel-item[data-server-channel]').forEach(item => {
+    item.classList.toggle('active', item.dataset.serverChannel === channel);
+  });
+  const channelTitle = document.getElementById('activeChatTitle');
+  if (channelTitle) channelTitle.textContent =
+    `Terraria CZ/SK • #${SERVER_CHANNEL_LABELS[channel] || channel}`;
+  if (activeChat !== 'terraria') {
+    switchChat('terraria');
+    return;
+  }
+  renderMessages();
+  renderServerChannelControls();
+  if (typeof setMobilePane === 'function') setMobilePane('chat');
 }
 
 function setEndModalTab(tab) {

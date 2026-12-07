@@ -11,11 +11,12 @@
   <main class="admin-shell">
     <section class="login-card" id="loginView" aria-labelledby="loginTitle">
       <a class="brand" href="./" aria-label="Zpět k simulaci">
-        <span class="brand-mark">K</span>
-        <span>KYBER<span class="brand-light">ŠTÍT</span></span>
+        <img class="brand-logo" src="Quizvy.png" alt="" />
+        <span>Quizvy</span>
       </a>
       <h1 id="loginTitle">Výsledky patří<br />jen do vašich rukou.</h1>
       <p class="login-copy">Přihlaste se a zobrazte anonymní průběh a odpovědi účastníků.</p>
+      <p class="server-only-notice" id="serverOnlyNotice" hidden></p>
       <form id="loginForm">
         <label for="username">Uživatelské jméno</label>
         <input id="username" name="username" autocomplete="username" required />
@@ -30,8 +31,8 @@
     <section class="dashboard" id="dashboardView" hidden>
       <header class="dashboard-header">
         <a class="brand" href="./" aria-label="Zpět k simulaci">
-          <span class="brand-mark">K</span>
-          <span>KYBER<span class="brand-light">ŠTÍT</span></span>
+          <img class="brand-logo" src="Quizvy.png" alt="" />
+          <span>Quizvy</span>
         </a>
         <div class="header-actions">
           <span class="live-status"><span class="status-pip"></span> ANONYMNÍ SBĚR ZAPNUT</span>
@@ -43,9 +44,9 @@
         <div class="page-heading">
           <div>
             <h1>Jak se rozhodovali?</h1>
-            <p class="muted">Výsledky se průběžně ukládají. Každý řádek představuje samostatnou anonymní hru.</p>
+            <p class="muted">Výsledky se průběžně ukládají na server. Každý řádek představuje samostatnou anonymní hru.</p>
           </div>
-          <button class="danger-button" id="resetButton" type="button">Vymazat výsledky</button>
+          <button class="danger-button" id="resetButton" type="button">Vymazat výsledky na serveru</button>
         </div>
 
         <p class="dashboard-error" id="dashboardError" role="alert"></p>
@@ -90,6 +91,7 @@
       </div>
     </section>
   </main>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Přepnout na noční režim" aria-pressed="false">🌙 Noční režim</button>
   <script src="admin.js"></script>
 </body>
 </html>

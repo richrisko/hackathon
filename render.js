@@ -632,7 +632,7 @@
         });
 
         // Blesk "JEDEME!" na začátku kola.
-        if (state.matchElapsedMs < 750) {
+        if (state.showGoBanner && state.matchElapsedMs < 750) {
           const goT = state.matchElapsedMs / 750;
           ctx.globalAlpha = Math.max(0, 1 - goT);
           drawCrispText("JEDEME!", vw / 2, vh * 0.5, { size: Math.round(70 + goT * 40), color: "#63e694", align: "center", bold: true });

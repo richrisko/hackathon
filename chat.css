@@ -432,7 +432,7 @@
 .server-ping-notification {
   position: fixed;
   z-index: 120;
-  top: 76px;
+  top: 16px;
   right: 20px;
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) auto 28px;

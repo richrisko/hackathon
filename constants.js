@@ -42,6 +42,17 @@ const DISCORD_REDIRECT_URL = "discord.html";
     const BLUE_BED_POS = { x: 32, y: 272 };
     const RED_BED_POS = { x: 592, y: 272 };
     const LOBBY_PORTAL = { x: 206, y: 134, w: 68, h: 90 };
+    const GO_BANNER_STORAGE_KEY = "quizvy-go-banner-count";
+
+    function loadGoBannerCount() {
+      try {
+        const savedCount = Number(window.sessionStorage.getItem(GO_BANNER_STORAGE_KEY) || 0);
+        return Number.isFinite(savedCount) ? Math.max(0, Math.min(3, Math.floor(savedCount))) : 0;
+      } catch (error) {
+        console.warn("JEDEME counter could not be loaded.", error);
+        return 0;
+      }
+    }
 
     const LOBBY_PLATFORMS = [
       { x: 0,   y: 224, w: 480, h: 46, kind: "lobby-ground" },
@@ -93,6 +104,8 @@ const DISCORD_REDIRECT_URL = "discord.html";
       searchMs: 0,
       countdownMs: 0,
       countdownValue: 0,
+      goBannerCount: loadGoBannerCount(),
+      showGoBanner: false,
       cameraIntroStartedAt: 0,
       matchElapsedMs: 0,
       matchSecondsLeft: MAX_MATCH_SECONDS,

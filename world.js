@@ -425,6 +425,15 @@
       state.cameraIntroStartedAt = performance.now();
       state.matchSecondsLeft = MAX_MATCH_SECONDS;
       state.matchElapsedMs = 0;
+      state.showGoBanner = state.goBannerCount < 3;
+      if (state.showGoBanner) {
+        state.goBannerCount += 1;
+        try {
+          window.sessionStorage.setItem(GO_BANNER_STORAGE_KEY, String(state.goBannerCount));
+        } catch (error) {
+          console.warn("JEDEME counter could not be saved.", error);
+        }
+      }
       renderHotbar();
       updateHud();
 

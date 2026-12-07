@@ -6,8 +6,36 @@ const loginForm = document.getElementById('loginForm');
 const loginError = document.getElementById('loginError');
 const dashboardError = document.getElementById('dashboardError');
 const runsTable = document.getElementById('runsTable');
+const serverOnlyNotice = document.getElementById('serverOnlyNotice');
+const themeToggle = document.getElementById('themeToggle');
+const THEME_STORAGE_KEY = 'quizvy-presenter-theme';
 const openDetails = new Set();
 let refreshTimer;
+
+function applyTheme(theme, save = true) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  themeToggle.textContent = isDark ? '☀️ Světlý režim' : '🌙 Noční režim';
+  themeToggle.setAttribute('aria-label', isDark ? 'Přepnout na světlý režim' : 'Přepnout na noční režim');
+  themeToggle.setAttribute('aria-pressed', String(isDark));
+  if (!save) return;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+  } catch (error) {
+    console.warn('Could not save presenter theme preference:', error);
+  }
+}
+
+let savedTheme = 'light';
+try {
+  savedTheme = localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+} catch (error) {
+  console.warn('Could not load presenter theme preference:', error);
+}
+applyTheme(savedTheme, false);
+themeToggle.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -235,22 +263,40 @@ document.getElementById('logoutButton').addEventListener('click', async () => {
 });
 
 document.getElementById('resetButton').addEventListener('click', async () => {
-  if (!window.confirm('Opravdu chcete trvale vymazat všechny anonymní výsledky?')) return;
+  if (!window.confirm('Opravdu chcete trvale vymazat všechny anonymní výsledky uložené na serveru?')) return;
+  const resetButton = document.getElementById('resetButton');
+  resetButton.disabled = true;
   try {
-    await api('/api/admin/reset', { method: 'POST', body: '{}' });
+    const result = await api('/api/admin/reset', { method: 'POST', body: '{}' });
+    if (result.cleared !== true) throw new Error('Server nepotvrdil vymazání výsledků.');
     openDetails.clear();
     await refreshDashboard();
   } catch (error) {
     dashboardError.textContent = error.message;
+  } finally {
+    resetButton.disabled = false;
   }
 });
 
-api('/api/admin/session')
-  .then(showDashboard)
-  .catch(error => {
-    if (error.status !== 401) {
-      loginError.textContent = error.message;
-      console.error('Could not verify presenter session:', error);
-    }
-    showLogin();
-  });
+if (window.location.protocol === 'file:') {
+  loginForm.hidden = true;
+  document.querySelector('.privacy-note').hidden = true;
+  serverOnlyNotice.hidden = false;
+  serverOnlyNotice.append(
+    'Přehled čte a maže výsledky uložené na serveru, proto jej nelze otevřít jako lokální soubor. Spusť aplikaci a otevři '
+  );
+  const serverLink = document.createElement('a');
+  serverLink.href = 'http://localhost:3000/admin';
+  serverLink.textContent = 'http://localhost:3000/admin';
+  serverOnlyNotice.append(serverLink, '.');
+} else {
+  api('/api/admin/session')
+    .then(showDashboard)
+    .catch(error => {
+      if (error.status !== 401) {
+        loginError.textContent = error.message;
+        console.error('Could not verify presenter session:', error);
+      }
+      showLogin();
+    });
+}

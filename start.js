@@ -59,9 +59,9 @@ function readStore() {
 
 let store = readStore();
 
-function persistStore() {
+function persistStore(nextStore = store) {
   const tempFile = DATA_FILE + '.tmp';
-  fs.writeFileSync(tempFile, JSON.stringify(store), { mode: 0o600 });
+  fs.writeFileSync(tempFile, JSON.stringify(nextStore), { mode: 0o600 });
   fs.renameSync(tempFile, DATA_FILE);
 }
 
@@ -372,8 +372,9 @@ async function handleRequest(request, response) {
     if (pathname === '/api/admin/reset' && method === 'POST') {
       if (!requireJson(request, response)) return;
       await readJson(request);
-      store = { runs: {} };
-      persistStore();
+      const emptyStore = { runs: {} };
+      persistStore(emptyStore);
+      store = emptyStore;
       sendJson(response, 200, { cleared: true });
       return;
     }

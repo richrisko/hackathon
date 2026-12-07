@@ -11,6 +11,7 @@
     <button class="fullscreen-btn" id="fullscreen-toggle" type="button" aria-label="Zapnout celou obrazovku" title="Zapnout celou obrazovku">
       <span aria-hidden="true">⛶</span><span class="fullscreen-label">Celá obrazovka</span>
     </button>
+    <button class="game-settings-btn" id="open-game-settings" type="button" aria-label="Nastavení zvuku" title="Nastavení zvuku">⚙</button>
   </div>
   <button class="tutorial-help-btn" id="tutorial-help" type="button" aria-label="Nápověda (pozastaví hru)" title="Nápověda · pozastaví hru" hidden>?</button>
 
@@ -75,6 +76,22 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="game-settings-modal" aria-hidden="true">
+    <section class="tutorial-box game-settings-box" role="dialog" aria-modal="true" aria-labelledby="game-settings-title">
+      <button class="game-settings-close" id="close-game-settings" type="button" aria-label="Zavřít">×</button>
+      <h2 class="tutorial-title" id="game-settings-title">Nastavení zvuku</h2>
+      <p class="tutorial-pause-note">Vyber si vlastní zvukový soubor. Nastavení zůstane uložené v tomto prohlížeči.</p>
+      <label class="game-sound-label" for="bedBreakSoundInput">Zvuk při zničení postele</label>
+      <input id="bedBreakSoundInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a">
+      <span id="bedBreakSoundStatus" class="game-sound-status" role="status">Používá se výchozí zvuk</span>
+      <div class="tutorial-actions">
+        <button class="play-confirm" id="bedBreakSoundPreview" type="button">Přehrát zvuk</button>
+        <button class="play-confirm" id="clearBedBreakSound" type="button">Použít výchozí zvuk</button>
+        <button class="play-confirm" id="close-game-settings-action" type="button">Hotovo</button>
+      </div>
+    </section>
+  </div>
+
   <div class="chat-panel">
     <div class="chat-log" id="chat-log"></div>
     <div class="choices" id="choices"></div>
@@ -100,6 +117,7 @@
   <script src="chest.js"></script>
   <script src="images.js"></script>
   <script src="constants.js"></script>
+  <script src="sound-settings.js"></script>
   <script src="ui.js"></script>
   <script src="world.js"></script>
   <script src="entities.js"></script>

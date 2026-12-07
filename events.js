@@ -38,8 +38,14 @@ document.getElementById('srvDmBtn').addEventListener('click', () => switchChat('
 document.getElementById('srvTerrariaBtn').addEventListener('click', () => switchChat('terraria'));
 
 document.getElementById('btnOpenSettings').addEventListener('click', () => {
+  document.getElementById('serverPingInput').value = serverPingMessage;
   document.getElementById('settingsModal').classList.add('open');
 });
+
+document.querySelectorAll('.server-channel-item[data-server-channel]').forEach(item => {
+  item.addEventListener('click', () => switchServerChannel(item.dataset.serverChannel));
+});
+document.getElementById('serverChannelBack').addEventListener('click', () => switchChat('shadow'));
 
 document.querySelectorAll('.toggle-switch').forEach(sw => {
   sw.addEventListener('click', () => sw.classList.toggle('on'));
@@ -87,9 +93,77 @@ document.getElementById('btnPlayAgain').addEventListener('click', () => {
 document.getElementById('btnEndNext').addEventListener('click', advanceEndModalTab);
 document.getElementById('serverPingOpen').addEventListener('click', () => {
   dismissServerPingNotification();
-  switchChat('terraria');
+  switchServerChannel('oznameni');
 });
 document.getElementById('serverPingClose').addEventListener('click', dismissServerPingNotification);
+document.getElementById('btnSaveServerPing').addEventListener('click', () => {
+  const input = document.getElementById('serverPingInput');
+  const status = document.getElementById('serverPingSaveStatus');
+  const message = input.value.trim();
+  if (!message) {
+    status.textContent = 'Zpráva nemůže být prázdná.';
+    return;
+  }
+  try {
+    window.localStorage.setItem(SERVER_PING_STORAGE_KEY, message);
+    serverPingMessage = message;
+    chatHistories.terraria[0].text = message;
+    status.textContent = 'Zpráva upozornění byla uložena.';
+    if (activeChat === 'terraria' && activeServerChannel === 'oznameni') renderMessages();
+    if (!document.getElementById('serverPingNotification').hidden) {
+      showServerPingNotification(message);
+    }
+  } catch (error) {
+    status.textContent = 'Uložení se nezdařilo. Zkontroluj nastavení úložiště prohlížeče.';
+    console.warn('Vlastní upozornění serveru se nepodařilo uložit.', error);
+  }
+});
+
+async function setupSoundSetting(key, inputId, statusId) {
+  const input = document.getElementById(inputId);
+  const status = document.getElementById(statusId);
+  try {
+    const saved = await window.QuizvyAudioSettings.load(key);
+    if (saved) status.textContent = 'Vlastní zvuk je uložený v tomto prohlížeči.';
+  } catch (error) {
+    status.textContent = 'Uložený zvuk se nepodařilo načíst.';
+    console.warn(`Zvuk „${key}“ se nepodařilo načíst.`, error);
+  }
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    status.textContent = 'Ukládám zvuk…';
+    try {
+      await window.QuizvyAudioSettings.save(key, file);
+      status.textContent = `Uloženo: ${file.name}`;
+    } catch (error) {
+      status.textContent = error.message || 'Zvuk se nepodařilo uložit.';
+      console.warn(`Zvuk „${key}“ se nepodařilo uložit.`, error);
+      input.value = '';
+    }
+  });
+}
+
+setupSoundSetting('attacker-reply', 'attackerSoundInput', 'attackerSoundStatus');
+document.getElementById('attackerSoundPreview').addEventListener('click', () => {
+  window.QuizvyAudioSettings.play('attacker-reply').then(played => {
+    if (!played) document.getElementById('attackerSoundStatus').textContent = 'Nejdřív vyber zvukový soubor.';
+  }).catch(error => {
+    document.getElementById('attackerSoundStatus').textContent = 'Zvuk se nepodařilo přehrát.';
+    console.warn('Náhled zvuku ShadowKinga se nepodařilo přehrát.', error);
+  });
+});
+document.getElementById('attackerSoundClear').addEventListener('click', async () => {
+  const status = document.getElementById('attackerSoundStatus');
+  try {
+    await window.QuizvyAudioSettings.remove('attacker-reply');
+    document.getElementById('attackerSoundInput').value = '';
+    status.textContent = 'Vlastní zvuk byl odebrán.';
+  } catch (error) {
+    status.textContent = 'Vlastní zvuk se nepodařilo odebrat.';
+    console.warn('Zvuk ShadowKinga se nepodařilo odebrat.', error);
+  }
+});
 
 function setMobilePane(pane) {
   const app = document.getElementById('studentApp');
@@ -126,7 +200,8 @@ document.addEventListener('keydown', event => {
       /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
   const shortcut = `[${event.key}]`;
   const button = [...choicesGrid.querySelectorAll('.choice-btn')]
-    .find(choice => choice.querySelector('.choice-key')?.textContent === shortcut);
+    .find(choice => choice.getAttribute('aria-hidden') !== 'true' &&
+      choice.querySelector('.choice-key')?.textContent === shortcut);
   if (!button || button.disabled) return;
   event.preventDefault();
   button.click();
@@ -135,15 +210,9 @@ document.addEventListener('keydown', event => {
 startSimulation();
 
 // =========================================================
-// VLASTNÍ ZPRÁVA KAMARÁDOVI: ODESLAT TLAČÍTKEM NEBO ENTEREM
+// PŘEDNASTAVENÁ ZPRÁVA KAMARÁDOVI
 // =========================================================
-document.getElementById('friendComposerSend').addEventListener('click', sendFriendMessage);
-document.getElementById('friendComposerInput').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    sendFriendMessage();
-  }
-});
+document.getElementById('friendComposerSend').addEventListener('click', sendFriendPresetReply);
 
 // =========================================================
 // MOBILNÍ OTOČENÍ TELEFONU

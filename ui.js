@@ -34,7 +34,7 @@
       audio.resume().catch(error => console.warn("Game audio could not be resumed.", error));
     }
 
-    function playBedBreakSound() {
+    function playDefaultBedBreakSound() {
       const audio = getGameAudioContext();
       if (!audio) return;
 
@@ -80,6 +80,87 @@
         audio.resume().then(playImpact).catch(error => console.warn("Bed-break audio was blocked.", error));
       }
     }
+
+    function playBedBreakSound() {
+      if (!window.QuizvyAudioSettings) {
+        playDefaultBedBreakSound();
+        return;
+      }
+      window.QuizvyAudioSettings.play("bed-break").then(played => {
+        if (!played) playDefaultBedBreakSound();
+      }).catch(error => {
+        console.warn("Custom bed-break sound could not be played; using the default sound.", error);
+        playDefaultBedBreakSound();
+      });
+    }
+
+    const gameSettingsModal = document.getElementById("game-settings-modal");
+    const bedBreakSoundInput = document.getElementById("bedBreakSoundInput");
+    const bedBreakSoundStatus = document.getElementById("bedBreakSoundStatus");
+
+    async function refreshBedBreakSoundStatus() {
+      try {
+        const savedSound = await window.QuizvyAudioSettings.load("bed-break");
+        bedBreakSoundStatus.textContent = savedSound
+          ? "Vlastní zvuk je uložený v tomto prohlížeči."
+          : "Používá se výchozí zvuk";
+      } catch (error) {
+        bedBreakSoundStatus.textContent = "Uložený zvuk se nepodařilo načíst.";
+        console.warn("Saved bed-break sound could not be loaded.", error);
+      }
+    }
+
+    document.getElementById("open-game-settings").addEventListener("click", () => {
+      state.keys = {};
+      state.mouse.active = false;
+      gameSettingsModal.classList.add("open");
+      gameSettingsModal.setAttribute("aria-hidden", "false");
+      refreshBedBreakSoundStatus();
+    });
+
+    function closeGameSettings() {
+      gameSettingsModal.classList.remove("open");
+      gameSettingsModal.setAttribute("aria-hidden", "true");
+      state.keys = {};
+      state.mouse.active = false;
+    }
+    document.getElementById("close-game-settings").addEventListener("click", closeGameSettings);
+    document.getElementById("close-game-settings-action").addEventListener("click", closeGameSettings);
+    gameSettingsModal.addEventListener("click", event => {
+      if (event.target === gameSettingsModal) closeGameSettings();
+    });
+    bedBreakSoundInput.addEventListener("change", async () => {
+      const file = bedBreakSoundInput.files && bedBreakSoundInput.files[0];
+      if (!file) return;
+      bedBreakSoundStatus.textContent = "Ukládám zvuk…";
+      try {
+        await window.QuizvyAudioSettings.save("bed-break", file);
+        bedBreakSoundStatus.textContent = `Uloženo: ${file.name}`;
+      } catch (error) {
+        bedBreakSoundStatus.textContent = error.message || "Zvuk se nepodařilo uložit.";
+        console.warn("Custom bed-break sound could not be saved.", error);
+        bedBreakSoundInput.value = "";
+      }
+    });
+    document.getElementById("bedBreakSoundPreview").addEventListener("click", () => {
+      window.QuizvyAudioSettings.play("bed-break").then(played => {
+        if (!played) bedBreakSoundStatus.textContent = "Nejdřív vyber zvukový soubor.";
+      }).catch(error => {
+        bedBreakSoundStatus.textContent = "Zvuk se nepodařilo přehrát.";
+        console.warn("Bed-break sound preview could not be played.", error);
+      });
+    });
+    document.getElementById("clearBedBreakSound").addEventListener("click", async () => {
+      try {
+        await window.QuizvyAudioSettings.remove("bed-break");
+        bedBreakSoundInput.value = "";
+        bedBreakSoundStatus.textContent = "Používá se výchozí zvuk";
+      } catch (error) {
+        bedBreakSoundStatus.textContent = "Vlastní zvuk se nepodařilo odebrat.";
+        console.warn("Custom bed-break sound could not be removed.", error);
+      }
+    });
+    refreshBedBreakSoundStatus();
 
     function showBedBreakBanner(team) {
       bedBreakBannerEl.dataset.team = team;
@@ -572,7 +653,7 @@
     }, true);
 
     function tryPlayerJump() {
-      if (state.player.respawning || modal.classList.contains("open") ||
+      if (state.player.respawning || modal.classList.contains("open") || gameSettingsModal.classList.contains("open") ||
         state.mode === "countdown" || state.mode === "chat" || state.mode === "round_over") return false;
 
       const portalCenterX = LOBBY_PORTAL.x + LOBBY_PORTAL.w / 2;
@@ -632,6 +713,10 @@
     });
 
     window.addEventListener("keydown", e => {
+      if (gameSettingsModal.classList.contains("open")) {
+        if (e.key === "Escape") closeGameSettings();
+        return;
+      }
       const k = e.key.toLowerCase();
       state.keys[k] = true;
       if (e.key === "Escape") closeTutorial();
@@ -714,7 +799,7 @@
     });
 
     canvas.addEventListener("pointerdown", event => {
-      if (event.pointerType !== "touch" || modal.classList.contains("open") ||
+      if (event.pointerType !== "touch" || modal.classList.contains("open") || gameSettingsModal.classList.contains("open") ||
         state.mode !== "match" || state.player.respawning) return;
       event.preventDefault();
       const { vw, vh } = getViewMetrics();
@@ -732,10 +817,10 @@
     });
 
     window.addEventListener("mousedown", e => {
-      if (modal.classList.contains("open") || state.mode === "countdown" || state.mode === "chat" || state.mode === "round_over") return;
+      if (modal.classList.contains("open") || gameSettingsModal.classList.contains("open") || state.mode === "countdown" || state.mode === "chat" || state.mode === "round_over") return;
       if (e.target.closest(".chat-panel") || e.target.closest(".hotbar") ||
         e.target.closest(".touch-controls") || e.target.closest(".tutorial-box") ||
-        e.target.closest(".fullscreen-btn")) {
+        e.target.closest(".fullscreen-btn") || e.target.closest(".game-settings-btn") || e.target.closest(".game-settings-box")) {
         return;
       }
 

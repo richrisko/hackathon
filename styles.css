@@ -971,3 +971,38 @@
       }
     }
 
+    .topbar { display: flex; align-items: center; gap: 7px; pointer-events: none; }
+    .game-settings-btn {
+      display: inline-flex;
+      width: 34px;
+      height: 34px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #879bc8;
+      border-radius: 5px;
+      background: #253352;
+      color: #fff;
+      font: 700 18px "Segoe UI", system-ui, sans-serif;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    .game-settings-btn:hover,
+    .game-settings-btn:focus-visible { border-color: #ffd166; background: #34466d; }
+    .game-settings-box { position: relative; }
+    .game-settings-close {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      border: 0;
+      background: transparent;
+      color: #dce4f5;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .game-sound-label { display: block; margin: 14px 0 7px; color: #fff; font-weight: 700; }
+    .game-settings-box input[type="file"] { width: 100%; color: #dce4f5; font: 13px "Segoe UI", system-ui, sans-serif; }
+    .game-sound-status { display: block; margin-top: 8px; color: #cbd5e8; font-size: 12px; }
+    .game-settings-box .tutorial-actions { flex-wrap: wrap; }
+    .game-settings-box .play-confirm { padding: 9px 12px; }
+

@@ -13,7 +13,7 @@ Quizvy is a Czech-language online-safety chat simulation. It runs with Node.js b
    node start.js
    ```
 
-5. Open `http://localhost:3000`. The presenter dashboard is at `http://localhost:3000/admin`.
+5. Open `http://localhost:3000`. The presenter dashboard is at `http://localhost:3000/admin`; do not open `admin.html` directly as a file, because sign-in and result deletion use the server API.
 
 The server listens on `0.0.0.0:3000` by default. Change `PORT` or `HOST` in `.env` if needed. Results are stored in `data/results.json`; the `data` folder and `.env` are excluded from Git.
 
@@ -22,6 +22,12 @@ The server listens on `0.0.0.0:3000` by default. Change `PORT` or `HOST` in `.en
 Use a Node.js host with a persistent writable filesystem, configure the admin credentials as environment variables, and put the app behind an HTTPS reverse proxy. Set `NODE_ENV=production` when HTTPS is enabled so the admin session cookie is marked `Secure`. Keep the `data` directory on persistent storage when deploying updates.
 
 Each page load creates a separate anonymous simulation attempt. The presenter dashboard can review individual multiple-choice answers and aggregate outcomes after signing in. The app does not collect participant names, email addresses, or free-form answers.
+
+## Local UI settings
+
+On the Discord simulation page, open the settings gear to edit the server warning and choose or preview a sound for messages from ShadowKing. On the BedWars page, use the gear button to select, preview, or reset the bed-break sound. Audio files are limited to 10 MB and are stored in the browser's IndexedDB; the warning text is stored in local storage. These settings are local to the current browser and are not uploaded.
+
+The Discord simulation can use `shadowking.png`, `Kuba_CZ.jpg`, `Terka2011.png`, `Panraketka.png`, `Honkajda.png`, and `Taxikar.png` from the project root for profile pictures; missing images fall back to initials. The BedWars “JEDEME!” banner is shown at most three times per browser tab.
 
 ## BedWars game lock
 

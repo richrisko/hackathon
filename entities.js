@@ -401,7 +401,8 @@
     }
 
     function update(dt) {
-      if (requiresLandscape() || modal.classList.contains("open")) return;
+      if (requiresLandscape() || modal.classList.contains("open") ||
+        document.getElementById("game-settings-modal").classList.contains("open")) return;
       if (state.hitStopUntil > performance.now()) return;
       state.hitStopUntil = 0;
       state.animTime += dt;

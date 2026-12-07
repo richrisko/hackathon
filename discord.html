@@ -53,7 +53,7 @@
           <div class="guide-num">3</div>
           <div>
             <strong>Podívej se na pravý panel i ostatní chaty</strong>
-            <p>V pravém panelu můžeš prozkoumat účet útočníka. Ozubeným kolečkem vpravo dole si zpísíš svůj Discord. A v levém menu můžeš napsat spolužákům Kubovi a Terce.</p>
+            <p>V pravém panelu můžeš prozkoumat účet útočníka. Ozubeným kolečkem v levém menu upravíš soukromí. Kubovi a Terce můžeš poslat jednu přednastavenou odpověď.</p>
           </div>
         </div>
 
@@ -72,40 +72,13 @@
     </div>
   </div>
 
-  <!-- HORNI EDUBAR -->
-  <div class="top-banner" id="gameTopBanner">
-    <div class="brand-badge">
-      <a class="brand-link" href="index.html">
-        <span class="brand-mark">
-          <img class="brand-logo" src="Quizvy.png" alt="" onerror="this.remove()">
-        </span>
-        <span class="brand-name">Quizvy</span>
-      </a>
-      <span class="room-pill" title="Tvoje soukromá herní relace">
-        <span class="sync-dot" id="syncStatusDot"></span>
-        <span>Soukromá relace</span>
-      </span>
-    </div>
-
-    <div class="top-controls">
-      <div class="safety-widget" title="Tvoje aktuální úroveň bezpečí a soukromí">
-        <span>Bezpečí:</span>
-        <div class="safety-bar-wrap">
-          <div class="safety-bar-fill" id="safetyBar"></div>
-        </div>
-        <strong id="safetyText">100 %</strong>
-      </div>
-      <button class="mini-guide-btn" id="btnTopGuide" type="button" title="Návod" aria-label="Návod">?</button>
-    </div>
-  </div>
-
   <!-- HLAVNI APLIKACE (ZAKOVSKY REZIM) -->
   <div class="app-container" id="studentApp" data-mobile-pane="chat">
 
     <!-- 1. SERVER RAIL -->
     <div class="servers-rail">
       <div class="server-icon active" id="srvDmBtn" title="Přímé zprávy" aria-label="Přímé zprávy">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+        <img class="server-brand-logo" src="Quizvy.png" alt="Quizvy">
       </div>
       <div class="server-divider"></div>
       <div class="server-icon" id="srvTerrariaBtn" title="Terraria CZ/SK Komunita">
@@ -117,7 +90,7 @@
     <!-- 2. DM SEZNAM -->
     <div class="channels-sidebar">
       <div class="sidebar-header">
-        <span>Přímé zprávy</span>
+        <span id="sidebarHeaderTitle">Přímé zprávy</span>
       </div>
 
       <div class="dm-list">
@@ -125,6 +98,7 @@
 
         <div class="dm-item active" data-chat="shadow" id="dmShadow">
           <div class="avatar shadow-avatar" style="background:#e74c3c;">
+            <img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">
             SK
             <span class="status-dot status-online"></span>
           </div>
@@ -143,7 +117,8 @@
         </div>
 
         <div class="dm-item" data-chat="kuba" id="dmKuba">
-          <div class="avatar" style="background:#2ecc71;">
+          <div class="avatar kuba-avatar" style="background:#2ecc71;">
+            <img class="avatar-photo" src="Kuba_CZ.jpg" alt="" onerror="this.remove()">
             KB
             <span class="status-dot status-online"></span>
           </div>
@@ -155,7 +130,8 @@
         </div>
 
         <div class="dm-item" data-chat="terka" id="dmTerka">
-          <div class="avatar" style="background:#9b59b6;">
+          <div class="avatar terka-avatar" style="background:#9b59b6;">
+            <img class="avatar-photo" src="Terka2011.png" alt="" onerror="this.remove()">
             TR
             <span class="status-dot status-idle"></span>
           </div>
@@ -165,6 +141,22 @@
           </div>
           <span class="unread-pill" id="terkaUnread" style="display:none;">1</span>
         </div>
+      </div>
+
+      <div class="server-channel-list" id="serverChannelList" hidden>
+        <button class="server-channel-back" type="button" id="serverChannelBack">← Přímé zprávy</button>
+        <div class="server-channel-category">📌 DŮLEŽITÉ</div>
+        <button class="server-channel-item" type="button" data-server-channel="pravidla"># pravidla</button>
+        <button class="server-channel-item active" type="button" data-server-channel="oznameni"># oznámení</button>
+        <div class="server-channel-category">🌿 TERRARIA</div>
+        <button class="server-channel-item" type="button" data-server-channel="terraria-chat"># terraria-chat</button>
+        <button class="server-channel-item" type="button" data-server-channel="staveni"># stavění</button>
+        <button class="server-channel-item" type="button" data-server-channel="bossove"># bossové</button>
+        <button class="server-channel-item" type="button" data-server-channel="obchod"># obchod-a-výměny</button>
+        <button class="server-channel-item" type="button" data-server-channel="parta"># hledám-partu</button>
+        <div class="server-channel-category">🔊 Voice Channels</div>
+        <div class="server-channel-item voice-channel">🔊 Terraria <small>3 online</small></div>
+        <div class="server-channel-item voice-channel">🔊 Spawn <small>2 online</small></div>
       </div>
 
       <div class="user-panel">
@@ -193,8 +185,14 @@
           <span class="phase-tag" id="phaseIndicator">Fáze 1 / 17</span>
         </div>
 
-        <div class="chat-actions" style="display:flex; align-items:center; gap:8px;">
-          <button class="btn-block-user" id="btnBlockPredator" style="display:none;"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>Zablokovat a Nahlásit</span></button>
+        <div class="chat-actions">
+          <div class="safety-widget chat-safety-widget" title="Tvoje aktuální úroveň bezpečí a soukromí">
+            <span>Bezpečí</span>
+            <div class="safety-bar-wrap"><div class="safety-bar-fill" id="safetyBar"></div></div>
+            <strong id="safetyText">100 %</strong>
+          </div>
+          <button class="mini-guide-btn" id="btnTopGuide" type="button" title="Návod" aria-label="Návod">?</button>
+          <button class="btn-block-user" id="btnBlockPredator" style="display:none;" aria-label="Zablokovat a nahlásit ShadowKinga"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>Zablokovat a Nahlásit</span></button>
         </div>
       </div>
 
@@ -216,12 +214,11 @@
         </div>
         <div class="choices-grid" id="choicesGrid"></div>
 
-        <!-- VLASTNÍ ZPRÁVA KAMARÁDOVI (KUBA / TERKA) -->
+        <!-- PŘEDNASTAVENÁ ODPOVĚĎ KAMARÁDOVI (KUBA / TERKA) -->
         <div class="friend-composer" id="friendComposer" hidden>
-          <input id="friendComposerInput" class="friend-composer-input" type="text"
-                 placeholder="Napiš zprávu kamarádovi..." maxlength="180" autocomplete="off">
-          <button id="friendComposerSend" class="friend-composer-send" type="button" aria-label="Odeslat zprávu">
-            Odeslat
+          <span class="friend-composer-preset" id="friendPresetText">Přednastavená odpověď: „Díky za zprávu, ozvu se později!“</span>
+          <button id="friendComposerSend" class="friend-composer-send" type="button" aria-label="Odeslat přednastavenou odpověď">
+            Odeslat odpověď
           </button>
         </div>
       </div>
@@ -230,7 +227,7 @@
     <!-- 4. PRAVY PANEL PROFILU -->
     <div class="profile-sidebar">
       <div class="profile-avatar-wrap">
-        <div class="profile-avatar-lg shadow-avatar">SK<span class="status-dot status-online"></span></div>
+        <div class="profile-avatar-lg shadow-avatar"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
       </div>
 
       <div class="profile-card fake-profile-card">
@@ -263,7 +260,7 @@
       <section class="group-members-panel" id="groupMembersPanel" aria-label="Členové skupinového chatu" style="display:none;">
         <div class="group-members-heading"><span>ČLENOVÉ SKUPINY</span><strong>3</strong></div>
         <div class="group-member-item">
-          <div class="avatar shadow-avatar" style="background:#e74c3c;">SK<span class="status-dot status-online"></span></div>
+          <div class="avatar shadow-avatar" style="background:#e74c3c;"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
           <div><strong>ShadowKing</strong><span>Online</span></div>
         </div>
         <div class="group-member-item">
@@ -274,6 +271,21 @@
           <div class="avatar" style="background:#5865f2;">TY<span class="status-dot status-online"></span></div>
           <div><strong id="groupPlayerName">Hrac_CZ</strong><span>Ty</span></div>
         </div>
+      </section>
+
+      <section class="server-members-panel" id="serverMembersPanel" aria-label="Členové serveru" hidden>
+        <div class="server-members-heading">ČLENOVÉ — 8</div>
+        <div class="server-member-group">MODERÁTOŘI — 2</div>
+        <div class="server-member-item"><div class="server-member-avatar">AP<span class="member-status idle"></span></div><strong>Admin_Petr</strong><small>Moderátor</small></div>
+        <div class="server-member-item"><div class="server-member-avatar" style="background:#75caff;color:#10243a;"><img class="avatar-photo" src="Taxikar.png" alt="" onerror="this.remove()">TH<span class="member-status online"></span></div><strong class="server-member-headmod">Taxikar Head Mod</strong><small>Head Mod</small></div>
+        <div class="server-member-group">ONLINE — 4</div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="member-status online"></span></div><strong>ShadowKing</strong><small>Hraje Terraria</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Kuba_CZ.jpg" alt="" onerror="this.remove()">KB<span class="member-status online"></span></div><strong>Kuba_CZ</strong><small>Hraje Terraria</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Terka2011.png" alt="" onerror="this.remove()">TR<span class="member-status online"></span></div><strong>Terka2011</strong><small>Online</small></div>
+        <div class="server-member-item"><div class="server-member-avatar">MG<span class="member-status online"></span></div><strong>Marek_GamingCZ</strong><small>Online</small></div>
+        <div class="server-member-group">OFFLINE — 2</div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Panraketka.png" alt="" onerror="this.remove()">PA<span class="member-status offline"></span></div><strong>Panraketka</strong><small>Offline</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Honkajda.png" alt="" onerror="this.remove()">HK<span class="member-status offline"></span></div><strong>Vlastimil Netenyahu</strong><small>Offline</small></div>
       </section>
     </div>
 
@@ -360,6 +372,22 @@
 
       <div style="text-align:right; margin-top:12px;">
         <button class="embed-btn" id="btnSavePrivacy">Uložit zabezpečení (+10 % bezpečí)</button>
+      </div>
+      <div class="sound-settings">
+        <h4>Zvuky a upozornění</h4>
+        <label for="serverPingInput">Zpráva upozornění ze serveru</label>
+        <textarea id="serverPingInput" rows="3" maxlength="500"></textarea>
+        <div class="sound-setting-row">
+          <label for="attackerSoundInput">Zvuk při zprávě od ShadowKing</label>
+          <input id="attackerSoundInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a">
+          <span id="attackerSoundStatus" class="sound-setting-status" role="status">Není vybraný vlastní zvuk</span>
+          <button type="button" class="embed-btn secondary" id="attackerSoundPreview">Přehrát</button>
+          <button type="button" class="embed-btn secondary" id="attackerSoundClear">Použít bez zvuku</button>
+        </div>
+        <div style="text-align:right; margin-top:10px;">
+          <button type="button" class="embed-btn" id="btnSaveServerPing">Uložit zprávu</button>
+        </div>
+        <span id="serverPingSaveStatus" class="sound-setting-status" role="status"></span>
       </div>
     </div>
   </div>
@@ -471,6 +499,7 @@
   <script src="reporting.js"></script>
   <script src="scenario.js"></script>
   <script src="state.js"></script>
+  <script src="sound-settings.js"></script>
   <script src="engine.js"></script>
   <script src="events.js"></script>
 </body>
