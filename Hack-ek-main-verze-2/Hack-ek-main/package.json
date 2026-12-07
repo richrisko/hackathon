@@ -1,9 +1,0 @@
-{
-  "name": "kyberstit",
-  "version": "1.0.0",
-  "private": true,
-  "main": "start.js",
-  "scripts": {
-    "start": "node start.js"
-  }
-}
