@@ -10,6 +10,7 @@ Quizvy is a Czech-language online-safety chat simulation and BedWars game. It ru
 - `js/shared/`: browser code used by multiple pages
 - `images/`: logos, profile pictures, and game images
 - `data/`: persistent simulation results created by the server
+- `archive/`: tracked results snapshot
 - `docs/`: supplementary notes
 - `scripts/`: local repository checks
 - `start.js`: Node.js server entry point
