@@ -214,38 +214,7 @@ function getLoginAttempt(ip) {
 const PUBLIC_ROOT_FILES = new Set([
   '/index.html',
   '/discord.html',
-  '/admin.html',
-  '/admin.css',
-  '/admin.js',
-  '/base.css',
-  '/layout.css',
-  '/chat.css',
-  '/dashboard.css',
-  '/future.css',
-  '/reporting.js',
-  '/scenario.js',
-  '/state.js',
-  '/engine.js',
-  '/events.js',
-  '/shadowking.png',
-  '/Quizvy.png',
-  '/styles.css',
-  '/bed.js',
-  '/chest.js',
-  '/compass.js',
-  '/constants.js',
-  '/dirtBlock.js',
-  '/entities.js',
-  '/grassBlock.js',
-  '/images.js',
-  '/render.js',
-  '/shears.js',
-  '/stoneBlock.js',
-  '/sword.js',
-  '/ui.js',
-  '/wool.js',
-  '/world.js',
-  '/VoiceMessage.ogg'
+  '/admin.html'
 ]);
 
 function serveStatic(request, response, pathname) {
@@ -295,6 +264,9 @@ function serveStatic(request, response, pathname) {
     '.css': 'text/css; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
     '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
     '.ogg': 'audio/ogg',
     '.svg': 'image/svg+xml'
   };

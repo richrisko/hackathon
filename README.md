@@ -1,6 +1,18 @@
 # Quizvy
 
-Quizvy is a Czech-language online-safety chat simulation. It runs with Node.js built-ins only; there are no packages to install. Add your logo as `Quizvy.png` in the project root to show it in the app.
+Quizvy is a Czech-language online-safety chat simulation and BedWars game. It runs with Node.js built-ins only; there are no packages to install. Place the logo at `images/Quizvy.png` to show it in the app.
+
+## Project layout
+
+- `index.html`, `discord.html`, `admin.html`: game, chat simulation, and presenter pages
+- `css/`: page stylesheets
+- `js/bedwars/`, `js/simulation/`, `js/admin/`: page-specific JavaScript
+- `js/shared/`: browser code used by multiple pages
+- `images/`: logos, profile pictures, and game images
+- `data/`: persistent simulation results created by the server
+- `docs/`: supplementary notes
+- `scripts/`: local repository checks
+- `start.js`: Node.js server entry point
 
 ## Run locally
 
@@ -27,7 +39,7 @@ Each page load creates a separate anonymous simulation attempt. The presenter da
 
 On the Discord simulation page, open the settings gear to edit the server warning and choose or preview a sound for messages from ShadowKing. On the BedWars page, use the gear button to select, preview, or reset the bed-break sound. Audio files are limited to 10 MB and are stored in the browser's IndexedDB; the warning text is stored in local storage. These settings are local to the current browser and are not uploaded.
 
-The Discord simulation can use `shadowking.png`, `Kuba_CZ.jpg`, `Terka2011.png`, `Panraketka.png`, `Honkajda.png`, and `Taxikar.png` from the project root for profile pictures; missing images fall back to initials. The BedWars “JEDEME!” banner is shown at most three times per browser tab.
+The Discord simulation can use `images/shadowking.png`, `images/Kuba_CZ.jpg`, `images/Terka2011.png`, `images/Panraketka.png`, `images/Honkajda.png`, and `images/Taxikar.png` for profile pictures; missing images fall back to initials. The BedWars “JEDEME!” banner is shown at most three times per browser tab.
 
 ## BedWars game lock
 
