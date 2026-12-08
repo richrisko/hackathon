@@ -43,9 +43,23 @@ async function api(path, options = {}) {
     headers: options.body ? { 'Content-Type': 'application/json' } : {},
     ...options
   });
-  const data = await response.json();
+  const body = await response.text();
+  let data;
+  try {
+    data = body ? JSON.parse(body) : null;
+  } catch {
+    data = null;
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    const error = new Error(
+      `Server vrátil prázdnou nebo neplatnou odpověď (HTTP ${response.status}). ` +
+      'Ověřte, že aplikace běží na Node.js serveru a že je dostupné její API.'
+    );
+    error.status = response.status;
+    throw error;
+  }
   if (!response.ok) {
-    const error = new Error(data.error || `Request failed (${response.status}).`);
+    const error = new Error(data.error || `Požadavek selhal (HTTP ${response.status}).`);
     error.status = response.status;
     throw error;
   }
