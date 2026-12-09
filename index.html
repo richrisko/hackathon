@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Quizvy — BedWars 1v1</title>
-  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="topbar">
@@ -31,8 +31,8 @@
   <div class="game-lock-card" id="game-lock-card" role="alert" aria-hidden="true">
     <div class="lock-icon" aria-hidden="true">🔒</div>
     <strong>HRA JE UKONČENÁ</strong>
-    <p>Tahle partie je hotová. Pokračuj v chatu s hráčem a klikni na odkaz, který ti pošle. Nové kolo už spustit nejde – i kdybys stránku obnovil/a.</p>
-    <button class="play-confirm" id="lock-resume-chat" type="button">Pokračovat v chatu</button>
+    <p>Tahle výuková partie je hotová. Vrať se do chatu a všimni si, jak tě neznámý hráč láká mimo hru. V reálném životě neotvírej podezřelé odkazy a poraď se s dospělým, kterému věříš.</p>
+    <button class="play-confirm" id="lock-resume-chat" type="button">Pokračovat do výukového chatu</button>
   </div>
 
   <button class="play-button" id="play-button" type="button" aria-label="Hrát BedWars 1v1">
@@ -64,11 +64,15 @@
       </div>
       <div class="tutorial-step">
         <strong>2. Boj a stavění</strong>
-        <span>Mečem [1] (nebo tlačítkem Akce) útočíš. Vlnou [2] stavíš mosty. Nůžky [3] lámu vlnu i postel.</span>
+        <span>Mečem [1] (nebo tlačítkem Akce) útočíš. Vlnou [2] stavíš mosty. Nůžkami [3] lámeš vlnu i postel.</span>
       </div>
       <div class="tutorial-step">
         <strong>3. Vyhraj kolo</strong>
         <span>Znič červenou postel, potom poraz soupeře. Svou modrou postel chraň — dokud stojí, můžeš po pádu vstát.</span>
+      </div>
+      <div class="tutorial-step">
+        <strong>4. Pozor na chat po hře</strong>
+        <span>Hráče z online hry osobně neznáš. Přezdívka, fotka ani nabídka dárku nepotvrzují, kdo píše. Když chce tajnosti, osobní údaje, fotky nebo schůzku, ukonči chat a řekni to dospělému, kterému věříš.</span>
       </div>
       <div class="tutorial-actions">
         <button class="play-confirm" id="tutorial-resume" type="button">Pokračovat ve hře</button>
@@ -106,21 +110,21 @@
     </div>
   </div>
 
-  <script src="/js/bedwars/compass.js"></script>
-  <script src="/js/bedwars/sword.js"></script>
-  <script src="/js/bedwars/bed.js"></script>
-  <script src="/js/bedwars/wool.js"></script>
-  <script src="/js/bedwars/shears.js"></script>
-  <script src="/js/bedwars/grassBlock.js"></script>
-  <script src="/js/bedwars/dirtBlock.js"></script>
-  <script src="/js/bedwars/stoneBlock.js"></script>
-  <script src="/js/bedwars/chest.js"></script>
-  <script src="/js/bedwars/images.js"></script>
-  <script src="/js/bedwars/constants.js"></script>
-  <script src="/js/shared/sound-settings.js"></script>
-  <script src="/js/bedwars/ui.js"></script>
-  <script src="/js/bedwars/world.js"></script>
-  <script src="/js/bedwars/entities.js"></script>
-  <script src="/js/bedwars/render.js"></script>
+  <script src="compass.js"></script>
+  <script src="sword.js"></script>
+  <script src="bed.js"></script>
+  <script src="wool.js"></script>
+  <script src="shears.js"></script>
+  <script src="grassBlock.js"></script>
+  <script src="dirtBlock.js"></script>
+  <script src="stoneBlock.js"></script>
+  <script src="chest.js"></script>
+  <script src="images.js"></script>
+  <script src="constants.js"></script>
+  <script src="sound-settings.js"></script>
+  <script src="ui.js"></script>
+  <script src="world.js"></script>
+  <script src="entities.js"></script>
+  <script src="render.js"></script>
 </body>
 </html>
