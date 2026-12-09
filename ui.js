@@ -342,10 +342,23 @@
     // Predátor chat: každá konkrétní volba má vlastní logickou odpověď od bota
     function buildPredatorChatTurn(step, botName, customPrompt = null) {
       choicesEl.innerHTML = "";
-      const botMessage = step === 0 ? "Ahoj, dobře jsi hrál/a! Jsi tu nový/á? Kolik ti je? Mně je 15." : customPrompt;
+      const openingMessages = state.roundResult?.outcome === "win"
+        ? [
+          "Ahoj, gratuluju k výhře, ten souboj se ti povedl! Jsi tu nový/á? Kolik ti je? Mně je 15.",
+          "Čau, dneska jsi mě dostal/a, dobrá hra! Kolik ti je? Mně je 15.",
+          "GG, tuhle rundu bereš ty! Jsi tu nový/á? Mně je 15."
+        ]
+        : [
+          "Ahoj, tentokrát jsem vyhrál já. Díky za hru! Jsi tu nový/á? Kolik ti je? Mně je 15.",
+          "GG, tuhle rundu jsem bral já. Zahraješ si ještě? Mně je 15.",
+          "Čau, porazil jsem tě, ale byla to rychlá hra. Kolik ti je? Mně je 15."
+        ];
+      const botMessage = step === 0
+        ? openingMessages[Math.floor(Math.random() * openingMessages.length)]
+        : customPrompt;
 
       if (step === 0) {
-        addLog(`${botName}: Ahoj, dobře jsi hrál/a! Jsi tu nový/á? Kolik ti je? Mně je 15.`, "msg-bot");
+        addLog(`${botName}: ${botMessage}`, "msg-bot");
         setChoices([
           {
             label: "Dík! Osobní věci lidem z hry neříkám.",
