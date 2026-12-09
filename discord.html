@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Quizvy — digitální bezpečí v praxi</title>
-  <link rel="stylesheet" href="/css/base.css" />
-  <link rel="stylesheet" href="/css/layout.css" />
-  <link rel="stylesheet" href="/css/chat.css" />
-  <link rel="stylesheet" href="/css/dashboard.css" />
-  <link rel="stylesheet" href="/css/future.css" />
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="layout.css" />
+  <link rel="stylesheet" href="chat.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="future.css" />
 </head>
 <body class="in-menu">
 
@@ -37,15 +37,15 @@
           <div class="guide-num">1</div>
           <div>
             <strong>Čti zprávy a vyber odpověď</strong>
-            <p>Když přijde zpráva, vybereš jednu z nabízených odpovědí. Každá volba se odrazí v tvém skóre bezpečí (0–100 %).</p>
+            <p>Čteš zprávy od hráče, kterého znáš jen z online hry. Vyber odpověď, která chrání tvoje soukromí; každá volba ovlivní skóre bezpečí (0–100 %).</p>
           </div>
         </div>
 
         <div class="guide-step">
           <div class="guide-num">2</div>
           <div>
-            <strong>Nemusíš si nic pamatovat</strong>
-            <p>Vysvětlení a shrnutí celého příběhu uvidíš až na konci. Zprávy si prostě čti a rozhoduj se.</p>
+            <strong>Všímej si varovných signálů</strong>
+            <p>Kybergrooming může začít přátelskou zprávou. Všímej si, jestli si neznámý hráč postupně nezískává důvěru, nechce tajnosti, osobní údaje, fotky nebo schůzku. Ne každý cizí hráč je nebezpečný; důležité je rozpoznat nátlak a respektovat vlastní hranice.</p>
           </div>
         </div>
 
@@ -53,7 +53,7 @@
           <div class="guide-num">3</div>
           <div>
             <strong>Podívej se na pravý panel i ostatní chaty</strong>
-            <p>V pravém panelu můžeš prozkoumat účet útočníka. Ozubeným kolečkem v levém menu upravíš soukromí. Kubovi a Terce můžeš poslat jednu přednastavenou odpověď.</p>
+            <p>V pravém panelu si prohlédni profil neznámého hráče; přezdívka, fotka ani tvrzený věk ale nepotvrzují, kdo skutečně píše. V nastavení omez, kdo ti může posílat zprávy. Kubovi a Terce můžeš poradit, když je někdo z online hry tlačí do tajností nebo žádá osobní věci.</p>
           </div>
         </div>
 
@@ -61,7 +61,7 @@
           <div class="guide-num">4</div>
           <div>
             <strong>Zablokování a nahlášení</strong>
-            <p>Po prvních 3 otázkách se nahoře objeví tlačítko <strong>Zablokovat a Nahlásit</strong>. Tím můžeš útočníkovi zastavit.</p>
+            <p>Po prvních 3 otázkách se nahoře objeví tlačítko <strong>Zablokovat a nahlásit</strong>. Když tě někdo tlačí nebo žádá o tajnosti, fotky či schůzku, můžeš kontakt kdykoli ukončit a říct to dospělému, kterému věříš.</p>
           </div>
         </div>
       </div>
@@ -78,7 +78,7 @@
     <!-- 1. SERVER RAIL -->
     <div class="servers-rail">
       <div class="server-icon active" id="srvDmBtn" title="Přímé zprávy" aria-label="Přímé zprávy">
-        <img class="server-brand-logo" src="/images/Quizvy.png" alt="Quizvy">
+        <img class="server-brand-logo" src="Quizvy.png" alt="Quizvy">
       </div>
       <div class="server-divider"></div>
       <div class="server-icon" id="srvTerrariaBtn" title="Terraria CZ/SK Komunita">
@@ -98,7 +98,7 @@
 
         <div class="dm-item active" data-chat="shadow" id="dmShadow">
           <div class="avatar shadow-avatar" style="background:#e74c3c;">
-            <img class="avatar-photo" src="/images/shadowking.png" alt="" onerror="this.remove()">
+            <img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">
             SK
             <span class="status-dot status-online"></span>
           </div>
@@ -118,7 +118,7 @@
 
         <div class="dm-item" data-chat="kuba" id="dmKuba">
           <div class="avatar kuba-avatar" style="background:#2ecc71;">
-            <img class="avatar-photo" src="/images/Kuba_CZ.jpg" alt="" onerror="this.remove()">
+            <img class="avatar-photo" src="Kuba_CZ.jpg" alt="" onerror="this.remove()">
             KB
             <span class="status-dot status-online"></span>
           </div>
@@ -131,7 +131,7 @@
 
         <div class="dm-item" data-chat="terka" id="dmTerka">
           <div class="avatar terka-avatar" style="background:#9b59b6;">
-            <img class="avatar-photo" src="/images/Terka2011.png" alt="" onerror="this.remove()">
+            <img class="avatar-photo" src="Terka2011.png" alt="" onerror="this.remove()">
             TR
             <span class="status-dot status-idle"></span>
           </div>
@@ -167,7 +167,7 @@
           </div>
           <div>
             <div style="font-size:13px; font-weight:700; color:#fff;" id="playerTagLabel">Hrac_CZ</div>
-            <div style="font-size:11px; color:#949ba4;">Online</div>
+            <div style="font-size:11px; color:#949ba4;">Online <span class="sync-dot offline" id="syncStatusDot" title="Připojuji k serveru…" aria-label="Stav synchronizace výsledků"></span></div>
           </div>
         </div>
         <button class="icon-btn" id="btnOpenSettings" title="Nastavení soukromí Discordu" aria-label="Nastavení soukromí Discordu">
@@ -186,11 +186,6 @@
         </div>
 
         <div class="chat-actions">
-          <div class="safety-widget chat-safety-widget" title="Tvoje aktuální úroveň bezpečí a soukromí">
-            <span>Bezpečí</span>
-            <div class="safety-bar-wrap"><div class="safety-bar-fill" id="safetyBar"></div></div>
-            <strong id="safetyText">100 %</strong>
-          </div>
           <button class="mini-guide-btn" id="btnTopGuide" type="button" title="Návod" aria-label="Návod">?</button>
           <button class="btn-block-user" id="btnBlockPredator" style="display:none;" aria-label="Zablokovat a nahlásit ShadowKinga"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>Zablokovat a Nahlásit</span></button>
         </div>
@@ -227,7 +222,12 @@
     <!-- 4. PRAVY PANEL PROFILU -->
     <div class="profile-sidebar">
       <div class="profile-avatar-wrap">
-        <div class="profile-avatar-lg shadow-avatar"><img class="avatar-photo" src="/images/shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
+        <div class="profile-avatar-lg shadow-avatar"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
+        <div class="safety-widget" title="Tvoje aktuální úroveň bezpečí a soukromí">
+          <span>Bezpečí</span>
+          <div class="safety-bar-wrap"><div class="safety-bar-fill" id="safetyBar"></div></div>
+          <strong id="safetyText">100 %</strong>
+        </div>
       </div>
 
       <div class="profile-card fake-profile-card">
@@ -235,9 +235,9 @@
         <div class="profile-tag">shadowking_pro • 15 let</div>
 
         <div class="profile-section-label">O mně</div>
-        <div class="profile-text">Profi hráč Terrarie &amp; Robloxu 🎮 Rád rozdávám vzácný itemy a Nitro kámošům!</div>
+        <div class="profile-text">Zkušený hráč Terrarie 🎮 Nabízí Quizvy Nitro a vzácné skiny výměnou za soukromé fotky.</div>
 
-        <div class="profile-section-label">Když je účet</div>
+        <div class="profile-section-label">Stáří účtu</div>
         <div class="profile-text" id="accountAgeText">Klikni na tlačítko níže a ověř si účet</div>
 
         <button class="inspect-btn" id="btnInspectProfile"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Prozkoumat profil</span></button>
@@ -260,7 +260,7 @@
       <section class="group-members-panel" id="groupMembersPanel" aria-label="Členové skupinového chatu" style="display:none;">
         <div class="group-members-heading"><span>ČLENOVÉ SKUPINY</span><strong>3</strong></div>
         <div class="group-member-item">
-          <div class="avatar shadow-avatar" style="background:#e74c3c;"><img class="avatar-photo" src="/images/shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
+          <div class="avatar shadow-avatar" style="background:#e74c3c;"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="status-dot status-online"></span></div>
           <div><strong>ShadowKing</strong><span>Online</span></div>
         </div>
         <div class="group-member-item">
@@ -277,15 +277,15 @@
         <div class="server-members-heading">ČLENOVÉ — 8</div>
         <div class="server-member-group">MODERÁTOŘI — 2</div>
         <div class="server-member-item"><div class="server-member-avatar">AP<span class="member-status idle"></span></div><strong>Admin_Petr</strong><small>Moderátor</small></div>
-        <div class="server-member-item"><div class="server-member-avatar" style="background:#75caff;color:#10243a;"><img class="avatar-photo" src="/images/Taxikar.png" alt="" onerror="this.remove()">TH<span class="member-status online"></span></div><strong class="server-member-headmod">Taxikar Head Mod</strong><small>Head Mod</small></div>
+        <div class="server-member-item"><div class="server-member-avatar" style="background:#75caff;color:#10243a;"><img class="avatar-photo" src="Taxikar.png" alt="" onerror="this.remove()">TH<span class="member-status online"></span></div><strong class="server-member-headmod">Taxikar Head Mod</strong><small>Head Mod</small></div>
         <div class="server-member-group">ONLINE — 4</div>
-        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="/images/shadowking.png" alt="" onerror="this.remove()">SK<span class="member-status online"></span></div><strong>ShadowKing</strong><small>Hraje Terraria</small></div>
-        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="/images/Kuba_CZ.jpg" alt="" onerror="this.remove()">KB<span class="member-status online"></span></div><strong>Kuba_CZ</strong><small>Hraje Terraria</small></div>
-        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="/images/Terka2011.png" alt="" onerror="this.remove()">TR<span class="member-status online"></span></div><strong>Terka2011</strong><small>Online</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="shadowking.png" alt="" onerror="this.remove()">SK<span class="member-status online"></span></div><strong>ShadowKing</strong><small>Hraje Terraria</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Kuba_CZ.jpg" alt="" onerror="this.remove()">KB<span class="member-status online"></span></div><strong>Kuba_CZ</strong><small>Hraje Terraria</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Terka2011.png" alt="" onerror="this.remove()">TR<span class="member-status online"></span></div><strong>Terka2011</strong><small>Online</small></div>
         <div class="server-member-item"><div class="server-member-avatar">MG<span class="member-status online"></span></div><strong>Marek_GamingCZ</strong><small>Online</small></div>
         <div class="server-member-group">OFFLINE — 2</div>
-        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="/images/Panraketka.png" alt="" onerror="this.remove()">PA<span class="member-status offline"></span></div><strong>Panraketka</strong><small>Offline</small></div>
-        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="/images/Honkajda.png" alt="" onerror="this.remove()">HK<span class="member-status offline"></span></div><strong>Vlastimil Netenyahu</strong><small>Offline</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Panraketka.png" alt="" onerror="this.remove()">PA<span class="member-status offline"></span></div><strong>Panraketka</strong><small>Offline</small></div>
+        <div class="server-member-item"><div class="server-member-avatar"><img class="avatar-photo" src="Honkajda.png" alt="" onerror="this.remove()">HK<span class="member-status offline"></span></div><strong>Vlastimil Netenyahu</strong><small>Offline</small></div>
       </section>
     </div>
 
@@ -318,19 +318,19 @@
   <div class="modal-backdrop" id="osintModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Lupa na fotky — kde fotka vznikla?</h3>
+        <h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Fotka není důkaz totožnosti</h3>
         <button class="modal-close" data-close="osintModal">✕</button>
       </div>
       <p style="font-size:13px; color:#dbdee1; margin-bottom:12px;">
-        Fotku herního setupu, kterou poslal <strong>ShadowKing</strong>, jsme prohledali v internetu. Tuhle je výsledek:
+        Fotka herního setupu může působit přesvědčivě, ale sama o sobě neověří, kdo ji poslal:
       </p>
       <div style="background:#1e1f22; padding:12px; border-radius:8px; font-size:13px; line-height:1.6;">
-        <div><strong>Prohledání podle fotky:</strong> Tuhle fotku jsme našli už v roce <strong>2019</strong> na fóru <code>Reddit r/battlestations</code>. Je to tedy stará cizí fotka.</div>
-        <div><strong>Údaje skryté ve fotce:</strong> Všechny technické údaje (fotoaparát, datum) byly schválně smazány, aby se fotka nezpochybnila.</div>
-        <div class="osint-warning"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><strong>Proč je to špatně:</strong> Tahle fotka není jeho! Útočník používá cizí obrázky z internetu (tomu se říká catfishing – „falešná tvář“), aby působil jako bohatý kluk a nechal tě poslat tvé vlastní fotky.</div>
+        <div><strong>Co z fotky poznáš:</strong> Jen to, co je na obrázku. Nevíš, kdo ho pořídil, komu patří ani jestli ho poslal člověk za daným profilem.</div>
+        <div><strong>Profil není ověření:</strong> Fotku, věk, hlas i herní zkušenosti lze předstírat. S člověkem, kterého znáš jen online, proto nesdílej osobní údaje ani soukromé fotky.</div>
+        <div class="osint-warning"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><strong>Varovný signál:</strong> Někdo může nejdřív působit mile a nabízet dárky, později ale chtít tajnosti, fotky nebo schůzku. Když se to děje, ukonči chat a svěř se dospělému.</div>
       </div>
       <div style="margin-top:14px; text-align:right;">
-        <button class="embed-btn" data-close="osintModal">Rozumím, odznak Fotko-detektiv je můj!</button>
+        <button class="embed-btn" data-close="osintModal">Rozumím</button>
       </div>
     </div>
   </div>
@@ -339,17 +339,17 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.2l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.2.1-2.8-1.6.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.2l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.2 1.6-2.8.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.2l.1.2a1.7 1.7 0 0 0 1.6 1l.2-.1 2.8 1.6-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.2z"/></svg>Nastavení — jak si zpísit Discord</h3>
+        <h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.2l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.2.1-2.8-1.6.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.2l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.2 1.6-2.8.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.2l.1.2a1.7 1.7 0 0 0 1.6 1l.2-.1 2.8 1.6-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.2z"/></svg>Nastavení soukromí Discordu</h3>
         <button class="modal-close" data-close="settingsModal">✕</button>
       </div>
       <p style="font-size:13px; color:#949ba4; margin-bottom:12px;">
-        Nastav si svůj účet tak, aby tě nemohli kontaktovat cizí lidé ze serverů:
+        Omez zprávy a žádosti od lidí, které znáš jen z internetu. Nastavení pomáhá, ale pokud tě někdo tlačí do tajností, fotek nebo schůzky, řekni to dospělému.
       </p>
 
       <div class="privacy-row">
         <div>
           <div style="font-weight:700; font-size:14px;">Automaticky skenovat přímé zprávy</div>
-          <div style="font-size:12px; color:#949ba4;">Discord zablokuje nevhodné a explicitní obrázky</div>
+          <div style="font-size:12px; color:#949ba4;">Pomáhá zachytit některý nevhodný obsah v přímých zprávách</div>
         </div>
         <div class="toggle-switch" id="togScan"></div>
       </div>
@@ -372,22 +372,6 @@
 
       <div style="text-align:right; margin-top:12px;">
         <button class="embed-btn" id="btnSavePrivacy">Uložit zabezpečení (+10 % bezpečí)</button>
-      </div>
-      <div class="sound-settings">
-        <h4>Zvuky a upozornění</h4>
-        <label for="serverPingInput">Zpráva upozornění ze serveru</label>
-        <textarea id="serverPingInput" rows="3" maxlength="500"></textarea>
-        <div class="sound-setting-row">
-          <label for="attackerSoundInput">Zvuk při zprávě od ShadowKing</label>
-          <input id="attackerSoundInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a">
-          <span id="attackerSoundStatus" class="sound-setting-status" role="status">Není vybraný vlastní zvuk</span>
-          <button type="button" class="embed-btn secondary" id="attackerSoundPreview">Přehrát</button>
-          <button type="button" class="embed-btn secondary" id="attackerSoundClear">Použít bez zvuku</button>
-        </div>
-        <div style="text-align:right; margin-top:10px;">
-          <button type="button" class="embed-btn" id="btnSaveServerPing">Uložit zprávu</button>
-        </div>
-        <span id="serverPingSaveStatus" class="sound-setting-status" role="status"></span>
       </div>
     </div>
   </div>
@@ -442,18 +426,18 @@
         <div class="whatif-container" id="whatIfSimulatorBox"></div>
         <section class="teachback-card" aria-labelledby="teachBackTitle">
           <h3 id="teachBackTitle">Co si z příběhu odneseš?</h3>
-          <p><strong>Kybergrooming</strong> je, když si někdo na internetu pomalu získává důvěru dítěte a potom ho zkouší přimět k tajemství, posílání osobních fotek nebo schůzce.</p>
+          <p><strong>Kybergrooming</strong> je, když si někdo na internetu postupně získává důvěru dítěte a potom ho tlačí do tajností, sdílení osobních údajů či fotek nebo schůzky. Může začít komplimenty, dárky a zájmem o stejné hry. Za nátlak nikdy nemůže dítě.</p>
           <label for="teachBackAnswer">Zkus vlastními slovy vysvětlit kamarádovi, jak poznat, že něco není v pořádku, a co může udělat:</label>
           <textarea id="teachBackAnswer" rows="3" placeholder="Napiš si odpověď nebo si ji řekni nahlas. Text se nikam neposílá ani neukládá."></textarea>
           <details>
             <summary>Příklad odpovědi ke kontrole</summary>
-            <p>Někdo se nejdřív tváří jako kamarád, pak chce tajnosti nebo osobní věci. Nemusím odpovídat. Uložím zprávy, zablokuju ho a řeknu to dospělému, kterému věřím.</p>
+            <p>Neznámý hráč se může nejdřív tvářit jako kamarád a postupně chtít tajnosti, osobní údaje, fotky nebo schůzku. Nemusím odpovídat. Uložím zprávy, zablokuju a nahlásím účet a řeknu to dospělému, kterému věřím. Není to moje vina.</p>
           </details>
         </section>
       </div>
 
       <div class="help-contacts">
-        <strong>Kam se obrátit, když ti někdo na internetu vyhrožuje nebo tlačí na fotky:</strong><br>
+        <strong>Řekni to dospělému, kterému věříš. Pomoc můžeš získat i tady:</strong><br>
         • <strong>Linka bezpečí:</strong> <code>116 111</code> (zdarma, nonstop, anonymně) nebo chat na <code>linkabezpeci.cz</code><br>
         • <strong>Stoponline.cz:</strong> Online hlášení nelegálního obsahu a zneužívání<br>
         • <strong>Policie ČR:</strong> <code>158</code> (vždy si ulož screenshoty konverzace!)
@@ -471,36 +455,35 @@
     <div id="phishBrowser" class="phish-browser">
       <div class="phish-bar">
         <div class="phish-url">
-          <span class="warn">⚠ Nezabezpečeno</span> | http://discor<span class="warn">cl</span>-nitro-gift.com/login
+          <span class="warn">⚠ Neznámý web</span> | http://quizvy-nitro-gift.com/claim
         </div>
         <button id="phishCloseBtn" class="phish-close" title="Zavřít podezřelou stránku">✕</button>
       </div>
 
       <div id="phishFormView" class="phish-body">
-        <h3>Vyzvedni si Nitro zdarma!</h3>
-        <p>Pro připsání 3 měsíců Discord Nitro se přihlas ke svému účtu.</p>
+        <h3>Dárek od neznámého hráče</h3>
+        <p>Hráč slibuje Quizvy Nitro. Skutečná odměna nevyžaduje přihlašovací údaje; odkaz od neznámého hráče neotvírej a nic sem nezadávej. Jde o výukovou simulaci.</p>
         <label class="phish-label" for="phishEmail">E-mail nebo telefon</label>
         <input id="phishEmail" class="phish-input" type="text" placeholder="tvuj@email.cz" autocomplete="off">
         <label class="phish-label" for="phishPass">Heslo</label>
         <input id="phishPass" class="phish-input" type="password" placeholder="••••••••" autocomplete="off">
-        <button id="phishSubmitBtn" class="phish-submit" type="button">Přihlásit se a získat Nitro</button>
+        <button id="phishSubmitBtn" class="phish-submit" type="button">Pokračovat v simulaci</button>
       </div>
 
       <div id="phishCompromisedView" class="compromised-screen">
-        <h2>⚠ ÚČET JE PODVĚŘENÝ!</h2>
+        <h2>⚠ ÚČET JE KOMPROMITOVANÝ!</h2>
         <p>
-          Zadal/a jsi svoje přihlašovací údaje na falešné stránce <strong>discorcl-nitro-gift.com</strong> – všimni si „cl“ místo „d“. Útočník právě získal přístup k tvému účtu!
+          Tohle je falešná stránka <strong>quizvy-nitro-gift.com</strong>, která předstírá vyzvednutí Quizvy Nitru. Zadání údajů by mohlo předat účet cizímu člověku. Tato simulace nic neukládá ani neodesílá.
         </p>
         <button id="phishContinueBtn" class="phish-submit" style="background:#f23f43;" type="button">Zpět do simulace</button>
       </div>
     </div>
   </div>
 
-  <script src="/js/simulation/reporting.js"></script>
-  <script src="/js/simulation/scenario.js"></script>
-  <script src="/js/simulation/state.js"></script>
-  <script src="/js/shared/sound-settings.js"></script>
-  <script src="/js/simulation/engine.js"></script>
-  <script src="/js/simulation/events.js"></script>
+  <script src="reporting.js"></script>
+  <script src="scenario.js"></script>
+  <script src="state.js"></script>
+  <script src="engine.js"></script>
+  <script src="events.js"></script>
 </body>
 </html>

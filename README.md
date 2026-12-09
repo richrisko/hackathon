@@ -1,19 +1,6 @@
 # Quizvy
 
-Quizvy is a Czech-language online-safety chat simulation and BedWars game. It runs with Node.js built-ins only; there are no packages to install. Place the logo at `images/Quizvy.png` to show it in the app.
-
-## Project layout
-
-- `index.html`, `discord.html`, `admin.html`: game, chat simulation, and presenter pages
-- `css/`: page stylesheets
-- `js/bedwars/`, `js/simulation/`, `js/admin/`: page-specific JavaScript
-- `js/shared/`: browser code used by multiple pages
-- `images/`: logos, profile pictures, and game images
-- `data/`: persistent simulation results created by the server
-- `archive/`: tracked results snapshot
-- `docs/`: supplementary notes
-- `scripts/`: local repository checks
-- `start.js`: Node.js server entry point
+Quizvy is a Czech-language online-safety chat simulation. It runs with Node.js built-ins only; there are no packages to install. Add your logo as `Quizvy.png` in the project root to show it in the app.
 
 ## Run locally
 
@@ -32,15 +19,17 @@ The server listens on `0.0.0.0:3000` by default. Change `PORT` or `HOST` in `.en
 
 ## Hosting
 
-Use a Node.js host with a persistent writable filesystem, configure the admin credentials as environment variables, and put the app behind an HTTPS reverse proxy. Set `NODE_ENV=production` when HTTPS is enabled so the admin session cookie is marked `Secure`. Keep the `data` directory on persistent storage when deploying updates.
+The API requires the Node.js server in `start.js`; a static Cloudflare Worker on a `workers.dev` URL does not provide these `/api/...` routes. To deploy with Render, create a Blueprint from this repository and let Render use `render.yaml`. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` as private environment variables in Render, then open `/admin` on the Render service URL (not the old `workers.dev` URL). Do not put credentials in the repository.
+
+The included Render service uses its local filesystem for `data/results.json`. Render's free service has ephemeral storage, so results can be lost when the service restarts or is redeployed; use persistent storage if results must be retained. For any Node.js host, set `NODE_ENV=production` when HTTPS is enabled so the admin session cookie is marked `Secure`.
 
 Each page load creates a separate anonymous simulation attempt. The presenter dashboard can review individual multiple-choice answers and aggregate outcomes after signing in. The app does not collect participant names, email addresses, or free-form answers.
 
 ## Local UI settings
 
-On the Discord simulation page, open the settings gear to edit the server warning and choose or preview a sound for messages from ShadowKing. On the BedWars page, use the gear button to select, preview, or reset the bed-break sound. Audio files are limited to 10 MB and are stored in the browser's IndexedDB; the warning text is stored in local storage. These settings are local to the current browser and are not uploaded.
+The Discord simulation's server warning is fixed in `state.js`. To add its notification sounds, place `Shadowking.mp3` or `Shadowking.ogg` and `Servernotification.mp3` or `Servernotification.ogg` in the project root beside `discord.html`. If both formats are present for a sound, MP3 is tried first. The BedWars page still lets players choose, preview, or reset the bed-break sound; that sound is stored in the browser's IndexedDB.
 
-The Discord simulation can use `images/shadowking.png`, `images/Kuba_CZ.jpg`, `images/Terka2011.png`, `images/Panraketka.png`, `images/Honkajda.png`, and `images/Taxikar.png` for profile pictures; missing images fall back to initials. The BedWars “JEDEME!” banner is shown at most three times per browser tab.
+The Discord simulation can use `shadowking.png`, `Kuba_CZ.jpg`, `Terka2011.png`, `Panraketka.png`, `Honkajda.png`, and `Taxikar.png` from the project root for profile pictures; missing images fall back to initials. The BedWars “JEDEME!” banner is shown at most three times per browser tab.
 
 ## BedWars game lock
 
