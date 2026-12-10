@@ -291,14 +291,21 @@
 
   </div>
 
-  <aside class="server-ping-notification" id="serverPingNotification" role="status" aria-live="polite" hidden>
-    <div class="server-ping-icon" aria-hidden="true">!</div>
-    <div class="server-ping-content">
-      <strong>Ping ze serveru Terraria CZ/SK</strong>
-      <span id="serverPingMessage"></span>
+  <aside class="message-notification" id="messageNotification" role="status" aria-live="polite" hidden>
+    <button class="message-notification-open" id="messageNotificationOpen" type="button">
+      <span class="message-notification-avatar" id="messageNotificationAvatar" aria-hidden="true">
+        <img id="messageNotificationAvatarImage" alt="" hidden>
+        <span id="messageNotificationAvatarInitials"></span>
+      </span>
+      <span class="message-notification-content">
+        <strong id="messageNotificationAuthor"></strong>
+        <small class="message-notification-source" id="messageNotificationSource" hidden></small>
+        <span id="messageNotificationMessage"></span>
+      </span>
+    </button>
+    <div class="message-notification-progress" aria-hidden="true">
+      <span class="message-notification-progress-fill" id="messageNotificationProgress"></span>
     </div>
-    <button class="server-ping-open" id="serverPingOpen" type="button">Zobrazit</button>
-    <button class="server-ping-close" id="serverPingClose" type="button" aria-label="Zavřít upozornění">×</button>
   </aside>
 
   <!-- MODAL: OSINT ANALYZA FOTKY -->

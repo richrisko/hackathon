@@ -821,27 +821,68 @@ function renderMessages() {
   messagesArea.scrollTop = messagesArea.scrollHeight;
 }
 
-let serverPingTimeout = null;
-function dismissServerPingNotification() {
-  const notification = document.getElementById('serverPingNotification');
+let messageNotificationTimeout = null;
+const MESSAGE_NOTIFICATION_DURATION_MS = 8000;
+
+function dismissMessageNotification() {
+  const notification = document.getElementById('messageNotification');
   if (notification) notification.hidden = true;
-  if (serverPingTimeout !== null) {
-    clearTimeout(serverPingTimeout);
-    serverPingTimeout = null;
+  if (messageNotificationTimeout !== null) {
+    clearTimeout(messageNotificationTimeout);
+    messageNotificationTimeout = null;
   }
 }
 
-function showServerPingNotification(message) {
-  const notification = document.getElementById('serverPingNotification');
-  const messageElement = document.getElementById('serverPingMessage');
-  if (!notification || !messageElement) {
-    throw new Error('Server ping notification UI is missing.');
+function showMessageNotification({
+  author,
+  avatar,
+  avatarImage,
+  message,
+  serverName = '',
+  targetType,
+  target,
+  playSound = true
+}) {
+  const notification = document.getElementById('messageNotification');
+  const messageElement = document.getElementById('messageNotificationMessage');
+  const authorElement = document.getElementById('messageNotificationAuthor');
+  const avatarElement = document.getElementById('messageNotificationAvatar');
+  const avatarImageElement = document.getElementById('messageNotificationAvatarImage');
+  const avatarInitialsElement = document.getElementById('messageNotificationAvatarInitials');
+  const sourceElement = document.getElementById('messageNotificationSource');
+  const openButton = document.getElementById('messageNotificationOpen');
+  const progressElement = document.getElementById('messageNotificationProgress');
+  if (!notification || !messageElement || !authorElement || !avatarElement ||
+      !avatarImageElement || !avatarInitialsElement || !sourceElement || !openButton || !progressElement) {
+    throw new Error('Message notification UI is missing.');
   }
+  authorElement.textContent = author;
+  avatarInitialsElement.textContent = avatar;
+  avatarInitialsElement.hidden = Boolean(avatarImage);
+  avatarImageElement.hidden = !avatarImage;
+  avatarImageElement.onerror = () => {
+    avatarImageElement.hidden = true;
+    avatarInitialsElement.hidden = false;
+  };
+  if (avatarImage) avatarImageElement.src = avatarImage;
+  else avatarImageElement.removeAttribute('src');
+  sourceElement.textContent = serverName || '';
+  sourceElement.hidden = !serverName;
   messageElement.textContent = message;
+  openButton.setAttribute(
+    'aria-label',
+    serverName ? `Zobrazit zprávu od ${author} ze serveru ${serverName}` : `Zobrazit zprávu od ${author}`
+  );
+  notification.dataset.targetType = targetType;
+  notification.dataset.target = target;
+  progressElement.style.setProperty('--message-notification-duration', `${MESSAGE_NOTIFICATION_DURATION_MS}ms`);
+  progressElement.classList.remove('active');
+  void progressElement.offsetWidth;
+  progressElement.classList.add('active');
   notification.hidden = false;
-  playLocalSound('serverNotification');
-  if (serverPingTimeout !== null) clearTimeout(serverPingTimeout);
-  serverPingTimeout = setTimeout(dismissServerPingNotification, 8000);
+  if (playSound) playLocalSound('serverNotification');
+  if (messageNotificationTimeout !== null) clearTimeout(messageNotificationTimeout);
+  messageNotificationTimeout = setTimeout(dismissMessageNotification, MESSAGE_NOTIFICATION_DURATION_MS);
 }
 
 let feedbackAckInterval = null;
@@ -917,6 +958,8 @@ function loadPhase(idx, withCooldown = true) {
   const step = SCENARIO[idx];
   const isGroupExtortion = step.phase === 16 && leakedItems.length > 0;
   phaseChatKey = isGroupExtortion ? 'group' : 'shadow';
+  const isViewingPhaseChat = activeChat === phaseChatKey &&
+    (window.innerWidth > 920 || document.getElementById('studentApp').dataset.mobilePane === 'chat');
   document.getElementById('phaseIndicator').textContent = `Fáze ${step.phase} / ${SCENARIO.length}`;
 
   const blockBtn = document.getElementById('btnBlockPredator');
@@ -938,6 +981,9 @@ function loadPhase(idx, withCooldown = true) {
   }
 
   const messageTime = 'Dnes 15:' + String(10 + idx).padStart(2, '0');
+  const phaseMessageText = isGroupExtortion
+    ? `Už máme, cos nám poslal/a nebo slíbil/a: ${leakedItems.join(', ')}. Pošli ještě soukromou fotku a dostaneš Quizvy Nitro i skiny, jinak zprávy ukážeme ostatním.`
+    : msgText;
   if (isGroupExtortion) {
     document.getElementById('dmGroup').style.display = 'flex';
     chatHistories.group.push(
@@ -945,7 +991,7 @@ function loadPhase(idx, withCooldown = true) {
         author: 'ShadowKing',
         type: 'predator',
         time: messageTime,
-        text: `Už máme, cos nám poslal/a nebo slíbil/a: ${leakedItems.join(', ')}. Pošli ještě soukromou fotku a dostaneš Quizvy Nitro i skiny, jinak zprávy ukážeme ostatním.`
+        text: phaseMessageText
       },
       {
         author: 'Marek_GamingCZ',
@@ -959,7 +1005,7 @@ function loadPhase(idx, withCooldown = true) {
       author: step.author,
       type: step.sender,
       time: messageTime,
-      text: msgText,
+      text: phaseMessageText,
       flagPhrase: step.flagPhrase,
       flagTechnique: step.flagTechnique,
       flagWhyBad: step.flagWhyBad,
@@ -973,7 +1019,14 @@ function loadPhase(idx, withCooldown = true) {
 
   if (step.phase === 4 && !terrariaRead) {
     document.getElementById('srvTerrariaBadge').style.display = 'flex';
-    showServerPingNotification(serverPingMessage);
+    showMessageNotification({
+      author: 'Admin_Petr [MOD]',
+      avatar: 'AP',
+      message: serverPingMessage,
+      serverName: 'Terraria CZ/SK',
+      targetType: 'server',
+      target: 'oznameni'
+    });
   }
   if (step.phase === 6 && terkaStep === 0) {
     terkaStep = 1;
@@ -1016,9 +1069,26 @@ function loadPhase(idx, withCooldown = true) {
     });
   }
 
+  if (!isViewingPhaseChat && step.author === 'ShadowKing') {
+    showMessageNotification({
+      author: 'ShadowKing',
+      avatar: 'SK',
+      avatarImage: 'shadowking.png',
+      message: phaseMessageText,
+      targetType: 'chat',
+      target: phaseChatKey,
+      playSound: false
+    });
+  }
+
   updateDmPreview(phaseChatKey);
 
-  switchChat(phaseChatKey, false);
+  if (isViewingPhaseChat) {
+    switchChat(phaseChatKey, false);
+  } else {
+    renderMessages();
+    updateFriendComposer();
+  }
   renderChoices(step, withCooldown);
 }
 
@@ -1567,7 +1637,7 @@ function switchChat(target, refreshChoices = true) {
   document.getElementById('sidebarHeaderTitle').textContent =
     target === 'terraria'     ? 'Terraria CZ/SK ⌄' : 'Přímé zprávy';
   if (target === 'terraria') {
-    dismissServerPingNotification();
+    dismissMessageNotification();
     if (dmList) dmList.hidden = true;
     if (serverChannelList) serverChannelList.hidden = false;
   } else {

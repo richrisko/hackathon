@@ -105,11 +105,13 @@ document.getElementById('btnPlayAgain').addEventListener('click', () => {
 });
 
 document.getElementById('btnEndNext').addEventListener('click', advanceEndModalTab);
-document.getElementById('serverPingOpen').addEventListener('click', () => {
-  dismissServerPingNotification();
-  switchServerChannel('oznameni');
+document.getElementById('messageNotificationOpen').addEventListener('click', () => {
+  const notification = document.getElementById('messageNotification');
+  const { targetType, target } = notification.dataset;
+  dismissMessageNotification();
+  if (targetType === 'server') switchServerChannel(target);
+  else if (targetType === 'chat') switchChat(target);
 });
-document.getElementById('serverPingClose').addEventListener('click', dismissServerPingNotification);
 function setMobilePane(pane) {
   const app = document.getElementById('studentApp');
   if (!app) return;
@@ -124,28 +126,50 @@ setMobilePane('chat');
 
 const mobileSwipeApp = document.getElementById('studentApp');
 let mobileSwipeStart = null;
-mobileSwipeApp.addEventListener('pointerdown', event => {
-  if (window.matchMedia('(min-width: 921px)').matches || event.pointerType === 'mouse') return;
+mobileSwipeApp.addEventListener('touchstart', event => {
+  if (window.matchMedia('(min-width: 921px)').matches) return;
   if (event.target instanceof Element && event.target.closest('.choice-carousel-viewport')) return;
 
   const pane = mobileSwipeApp.dataset.mobilePane;
   if (pane !== 'chat' && pane !== 'channels' && pane !== 'profile') return;
-  mobileSwipeStart = { x: event.clientX, y: event.clientY, pane };
-});
-mobileSwipeApp.addEventListener('pointerup', event => {
+  const touch = event.changedTouches[0];
+  if (!touch) return;
+  mobileSwipeStart = { x: touch.clientX, y: touch.clientY, pane };
+}, { passive: true });
+mobileSwipeApp.addEventListener('touchmove', event => {
+  if (!mobileSwipeStart) return;
+  const touch = event.changedTouches[0];
+  if (!touch) return;
+  const deltaX = touch.clientX - mobileSwipeStart.x;
+  const deltaY = touch.clientY - mobileSwipeStart.y;
+  const canNavigate =
+    (mobileSwipeStart.pane === 'chat' && deltaX !== 0) ||
+    (mobileSwipeStart.pane === 'channels' && deltaX < 0) ||
+    (mobileSwipeStart.pane === 'profile' && deltaX > 0);
+  if (
+    canNavigate &&
+    Math.abs(deltaX) > 8 &&
+    Math.abs(deltaX) > Math.abs(deltaY) * 0.7
+  ) {
+    event.preventDefault();
+  }
+}, { passive: false });
+mobileSwipeApp.addEventListener('touchend', event => {
   if (!mobileSwipeStart) return;
   const start = mobileSwipeStart;
   mobileSwipeStart = null;
 
-  const deltaX = event.clientX - start.x;
-  const deltaY = event.clientY - start.y;
+  const touch = event.changedTouches[0];
+  if (!touch) return;
+  const deltaX = touch.clientX - start.x;
+  const deltaY = touch.clientY - start.y;
   if (Math.abs(deltaX) < 60 || Math.abs(deltaY) > Math.abs(deltaX) * 0.7) return;
-  if (start.pane === 'chat' && deltaX > 0 && start.x <= 28) setMobilePane('channels');
+  if (start.pane === 'chat' && deltaX > 0) setMobilePane('channels');
   if (start.pane === 'chat' && deltaX < 0) setMobilePane('profile');
   if (start.pane === 'channels' && deltaX < 0) setMobilePane('chat');
   if (start.pane === 'profile' && deltaX > 0) setMobilePane('chat');
 });
-mobileSwipeApp.addEventListener('pointercancel', () => {
+mobileSwipeApp.addEventListener('touchcancel', () => {
   mobileSwipeStart = null;
 });
 
@@ -227,7 +251,7 @@ function handleViewportChange() {
     lastViewportH = window.innerHeight;
     // Krátké skrytí a vrátit = force reflow, aby se fixed prvky
     // znovu ukotvily na nový rozměr (bez toho na iOS blokuji dotyk).
-    document.querySelectorAll('.server-ping-notification, .orientation-gate-chat')
+    document.querySelectorAll('.message-notification, .orientation-gate-chat')
       .forEach(el => {
         el.style.visibility = 'hidden';
         void el.offsetHeight;
