@@ -449,11 +449,14 @@
   border-radius: 28px;
   background: #232328;
   box-shadow: 0 12px 36px rgba(0, 0, 0, .48);
-  animation: message-notification-in .22s ease-out both;
 }
 
 .message-notification[hidden] {
   display: none;
+}
+
+.message-notification.is-entering {
+  animation: message-notification-in .28s cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .message-notification-avatar {
@@ -578,10 +581,18 @@
     width: auto;
     border-radius: 24px;
   }
+  .message-notification.is-entering {
+    animation-name: message-notification-in-mobile;
+  }
   .message-notification-open {
     grid-template-columns: 56px minmax(0, 1fr);
     gap: 12px;
     padding: 14px 16px 12px;
+  }
+
+  @keyframes message-notification-in-mobile {
+    from { opacity: 0; transform: translateY(-18px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .message-notification-avatar {
     width: 56px;

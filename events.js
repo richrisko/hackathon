@@ -115,6 +115,9 @@ document.getElementById('messageNotificationOpen').addEventListener('click', () 
 function setMobilePane(pane) {
   const app = document.getElementById('studentApp');
   if (!app) return;
+  const previousPane = app.dataset.mobilePane;
+  if (previousPane === pane) return;
+  app.dataset.paneDirection = pane === 'channels' || previousPane === 'profile' ? 'left' : 'right';
   app.dataset.mobilePane = pane;
 }
 

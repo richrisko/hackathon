@@ -880,6 +880,9 @@ function showMessageNotification({
   void progressElement.offsetWidth;
   progressElement.classList.add('active');
   notification.hidden = false;
+  notification.classList.remove('is-entering');
+  void notification.offsetWidth;
+  notification.classList.add('is-entering');
   if (playSound) playLocalSound('serverNotification');
   if (messageNotificationTimeout !== null) clearTimeout(messageNotificationTimeout);
   messageNotificationTimeout = setTimeout(dismissMessageNotification, MESSAGE_NOTIFICATION_DURATION_MS);
