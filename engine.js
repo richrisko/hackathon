@@ -821,16 +821,6 @@ function renderMessages() {
   messagesArea.scrollTop = messagesArea.scrollHeight;
 }
 
-function updateMobileUnreadIndicator() {
-  const badge = document.getElementById('mobileUnreadTotal');
-  if (!badge) return;
-  const hasUnread =
-    document.getElementById('kubaUnread')?.style.display !== 'none' ||
-    document.getElementById('terkaUnread')?.style.display !== 'none' ||
-    document.getElementById('srvTerrariaBadge')?.style.display !== 'none';
-  badge.style.display = hasUnread ? 'inline-block' : 'none';
-}
-
 let serverPingTimeout = null;
 function dismissServerPingNotification() {
   const notification = document.getElementById('serverPingNotification');
@@ -1026,7 +1016,6 @@ function loadPhase(idx, withCooldown = true) {
     });
   }
 
-  updateMobileUnreadIndicator();
   updateDmPreview(phaseChatKey);
 
   switchChat(phaseChatKey, false);
@@ -1128,7 +1117,6 @@ function renderSideOptions(chatKey, promptText, options, onResolved) {
       });
       onResolved(opt);
       updateFriendComposer();
-      updateMobileUnreadIndicator();
       renderMessages();
       pushRunToServer();
   });
@@ -1559,7 +1547,6 @@ function sendFriendPresetReply() {
       renderMessages();
     } else {
       document.getElementById(chatKey === 'kuba' ? 'kubaUnread' : 'terkaUnread').style.display = 'inline-block';
-      updateMobileUnreadIndicator();
     }
   }, 1100 + Math.random() * 900);
 
@@ -1615,7 +1602,6 @@ function switchChat(target, refreshChoices = true) {
     }
   }
 
-  updateMobileUnreadIndicator();
   updateConversationDetails(target);
   if (typeof setMobilePane === 'function') setMobilePane('chat');
 

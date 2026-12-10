@@ -32,19 +32,34 @@ document.getElementById('btnBlockPredator').addEventListener('click', () => {
 });
 
 document.querySelectorAll('.dm-item').forEach(item => {
-  item.addEventListener('click', () => switchChat(item.dataset.chat));
+  item.addEventListener('click', () => {
+    switchChat(item.dataset.chat);
+    closeMobileMenuAfterSelection();
+  });
 });
-document.getElementById('srvDmBtn').addEventListener('click', () => switchChat('shadow'));
-document.getElementById('srvTerrariaBtn').addEventListener('click', () => switchChat('terraria'));
+document.getElementById('srvDmBtn').addEventListener('click', () => {
+  switchChat('shadow');
+  closeMobileMenuAfterSelection();
+});
+document.getElementById('srvTerrariaBtn').addEventListener('click', () => {
+  switchChat('terraria');
+  closeMobileMenuAfterSelection();
+});
 
 document.getElementById('btnOpenSettings').addEventListener('click', () => {
   document.getElementById('settingsModal').classList.add('open');
 });
 
 document.querySelectorAll('.server-channel-item[data-server-channel]').forEach(item => {
-  item.addEventListener('click', () => switchServerChannel(item.dataset.serverChannel));
+  item.addEventListener('click', () => {
+    switchServerChannel(item.dataset.serverChannel);
+    closeMobileMenuAfterSelection();
+  });
 });
-document.getElementById('serverChannelBack').addEventListener('click', () => switchChat('shadow'));
+document.getElementById('serverChannelBack').addEventListener('click', () => {
+  switchChat('shadow');
+  closeMobileMenuAfterSelection();
+});
 
 document.querySelectorAll('.toggle-switch').forEach(sw => {
   sw.addEventListener('click', () => sw.classList.toggle('on'));
@@ -99,15 +114,40 @@ function setMobilePane(pane) {
   const app = document.getElementById('studentApp');
   if (!app) return;
   app.dataset.mobilePane = pane;
-  document.querySelectorAll('[data-mobile-pane]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mobilePane === pane);
-  });
 }
 
-document.querySelectorAll('[data-mobile-pane]').forEach(btn => {
-  btn.addEventListener('click', () => setMobilePane(btn.dataset.mobilePane));
-});
+function closeMobileMenuAfterSelection() {
+  if (window.matchMedia('(max-width: 920px)').matches) setMobilePane('chat');
+}
+
 setMobilePane('chat');
+
+const mobileSwipeApp = document.getElementById('studentApp');
+let mobileSwipeStart = null;
+mobileSwipeApp.addEventListener('pointerdown', event => {
+  if (window.matchMedia('(min-width: 921px)').matches || event.pointerType === 'mouse') return;
+  if (event.target instanceof Element && event.target.closest('.choice-carousel-viewport')) return;
+
+  const pane = mobileSwipeApp.dataset.mobilePane;
+  if (pane !== 'chat' && pane !== 'channels' && pane !== 'profile') return;
+  mobileSwipeStart = { x: event.clientX, y: event.clientY, pane };
+});
+mobileSwipeApp.addEventListener('pointerup', event => {
+  if (!mobileSwipeStart) return;
+  const start = mobileSwipeStart;
+  mobileSwipeStart = null;
+
+  const deltaX = event.clientX - start.x;
+  const deltaY = event.clientY - start.y;
+  if (Math.abs(deltaX) < 60 || Math.abs(deltaY) > Math.abs(deltaX) * 0.7) return;
+  if (start.pane === 'chat' && deltaX > 0 && start.x <= 28) setMobilePane('channels');
+  if (start.pane === 'chat' && deltaX < 0) setMobilePane('profile');
+  if (start.pane === 'channels' && deltaX < 0) setMobilePane('chat');
+  if (start.pane === 'profile' && deltaX > 0) setMobilePane('chat');
+});
+mobileSwipeApp.addEventListener('pointercancel', () => {
+  mobileSwipeStart = null;
+});
 
 function startSimulation() {
   if (gameStarted) return;
@@ -187,7 +227,7 @@ function handleViewportChange() {
     lastViewportH = window.innerHeight;
     // Krátké skrytí a vrátit = force reflow, aby se fixed prvky
     // znovu ukotvily na nový rozměr (bez toho na iOS blokuji dotyk).
-    document.querySelectorAll('.mobile-bottom-nav, .server-ping-notification, .orientation-gate-chat')
+    document.querySelectorAll('.server-ping-notification, .orientation-gate-chat')
       .forEach(el => {
         el.style.visibility = 'hidden';
         void el.offsetHeight;
